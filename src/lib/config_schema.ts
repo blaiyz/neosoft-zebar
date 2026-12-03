@@ -74,6 +74,16 @@ const bar = z
           "`disabled`- Background color is disabled."
         ].join("\n\n")
       ),
+    backgroundSpan: z
+      .enum(["groups", "widget"])
+      .default("groups")
+      .describe(
+        [
+          "How far the background, gradient or solid, reaches.",
+          "`groups`- It ends where the groups do, outer margins included, with the same ends as the groups.",
+          "`widget`- It spans the whole widget, with square ends, whatever the margins."
+        ].join("\n\n")
+      ),
     attachSides: z
       .boolean()
       .default(true)
@@ -81,20 +91,20 @@ const bar = z
         [
           "Whether to attach the left and right sides of the widgets or to use smooth corners.",
           "To see the full corners, you must have some margin (`outerMarginLeft` and `outerMarginRight`).",
-          "With this off, the background, gradient or solid, has the same rounded ends as the groups."
+          "With this off, and `backgroundSpan` set to `groups`, the background has the same rounded ends as the groups."
         ].join("\n\n")
       ),
     outerMarginLeft: cssValue()
       .nullable()
       .default(null)
       .describe(
-        "Space between the left edge of the widget and the left group, as a CSS length like `0.5rem`. The background ends with the group. Empty uses the theme's margin, which is none."
+        "Space between the left edge of the widget and the left group, as a CSS length like `0.5rem`. With `backgroundSpan` set to `groups`, the background ends with the group. Empty uses the theme's margin, which is none."
       ),
     outerMarginRight: cssValue()
       .nullable()
       .default(null)
       .describe(
-        "Space between the right edge of the widget and the right group, as a CSS length like `0.5rem`. The background ends with the group. Empty uses the theme's margin, which is none."
+        "Space between the right edge of the widget and the right group, as a CSS length like `0.5rem`. With `backgroundSpan` set to `groups`, the background ends with the group. Empty uses the theme's margin, which is none."
       ),
     keepMiddleCentered: z
       .boolean()

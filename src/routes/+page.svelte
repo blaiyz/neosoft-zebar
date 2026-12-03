@@ -55,9 +55,10 @@
       ? "bg-linear-to-t/srgb"
       : "bg-linear-to-b/srgb"
   );
-  // The background ends where the groups do, margins included, so that none of it
-  // shows around them. Where their outer ends are rounded, it stays 1px inside them
-  // with a curve that follows theirs, or its antialiased edge shows through theirs.
+  // With `backgroundSpan` set to `groups`, the background ends where the groups do,
+  // margins included, so that none of it shows around them. Where their outer ends
+  // are rounded, it stays 1px inside them with a curve that follows theirs, or its
+  // antialiased edge shows through theirs.
   const roundedEnds = {
     top: "top-zby right-[calc(var(--bar-margin-right)+1px)] bottom-[calc(var(--bar-margin-y)+1px)] left-[calc(var(--bar-margin-left)+1px)] rounded-b-[calc(var(--radius)-1px)]",
     bottom:
@@ -67,9 +68,11 @@
   };
   let background = $derived([
     "absolute",
-    config.bar.attachSides
-      ? "top-zby right-zbr bottom-zby left-zbl"
-      : roundedEnds[config.bar.direction]
+    config.bar.backgroundSpan === "widget"
+      ? "inset-0"
+      : config.bar.attachSides
+        ? "top-zby right-zbr bottom-zby left-zbl"
+        : roundedEnds[config.bar.direction]
   ]);
   let centered = $derived(config.bar.keepMiddleCentered);
 
