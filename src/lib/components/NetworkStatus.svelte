@@ -16,7 +16,18 @@
   import WifiLow from "@lucide/svelte/icons/wifi-low";
   import WifiZero from "@lucide/svelte/icons/wifi-zero";
   import Collapsible from "./Collapsible.svelte";
+  import type { InterfaceType } from "zebar";
   import Graph from "./flyouts/Graph.svelte";
+
+  /**
+   * Interface types a VPN connects through: WireGuard and Wintun adapters are
+   * proprietary virtual ones, and the VPN built into Windows uses PPP.
+   */
+  const vpnTypes = new Set<InterfaceType>([
+    "tunnel",
+    "proprietary_virtual",
+    "ppp"
+  ]);
 
   let network = $derived(providers.network);
   let shows = $derived(config.sections.network);
@@ -59,7 +70,7 @@
       {:else}
         <WifiZero />
       {/if}
-    {:else if network?.defaultInterface?.type === "tunnel"}
+    {:else if network?.defaultInterface && vpnTypes.has(network.defaultInterface.type)}
       <ShieldCheck />
     {:else if network?.defaultInterface?.type === "mobile_broadband"}
       <Signal />
