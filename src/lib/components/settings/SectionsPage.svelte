@@ -21,6 +21,7 @@
     media: fieldsOf("media", { skip: ["style"] }),
     memory: fieldsOf("memory"),
     network: fieldsOf("network"),
+    power: fieldsOf("power"),
     taskbar: fieldsOf("taskbarIntegration"),
     tray: fieldsOf("tray"),
     volume: fieldsOf("volume"),

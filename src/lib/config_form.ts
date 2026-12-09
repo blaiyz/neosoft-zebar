@@ -5,6 +5,7 @@ type Property = {
   enum?: unknown[];
   description?: string;
   minimum?: number;
+  maximum?: number;
   properties?: Record<string, Property>;
   /** How the schema writes a setting that can also be `null`. */
   anyOf?: Property[];
@@ -15,7 +16,7 @@ export type Option = { value: unknown; label: string };
 export type Control =
   | { type: "toggle" }
   | { type: "choice"; options: Option[] }
-  | { type: "number"; minimum: number | undefined }
+  | { type: "number"; minimum: number | undefined; maximum: number | undefined }
   | { type: "text"; nullable: boolean };
 
 export type Field = {
@@ -68,7 +69,11 @@ function toControl(property: Property): Control | null {
     .filter((type) => type !== undefined);
   if (types.includes("boolean")) return { type: "toggle" };
   if (types.includes("number") || types.includes("integer")) {
-    return { type: "number", minimum: property.minimum };
+    return {
+      type: "number",
+      minimum: property.minimum,
+      maximum: property.maximum
+    };
   }
   if (types.includes("string")) {
     return { type: "text", nullable: types.includes("null") };

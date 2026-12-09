@@ -266,6 +266,20 @@ const workspaces = z
   })
   .prefault({});
 
+const power = z
+  .object({
+    delay: z
+      .int()
+      .min(0)
+      // The most `shutdown /t` accepts, which is ten years.
+      .max(315_360_000)
+      .default(60)
+      .describe(
+        "How many seconds Windows waits before shutting down or restarting, so you can still cancel it. `0` doesn't wait."
+      )
+  })
+  .prefault({});
+
 const cpu = z.object({ highUsage }).prefault({});
 
 const memory = z.object({ highUsage }).prefault({});
@@ -532,6 +546,7 @@ export const configSchema = z.object({
   sections,
   arrangement,
   workspaces,
+  power,
   cpu,
   memory,
   disk,

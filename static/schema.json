@@ -368,6 +368,19 @@
         }
       }
     },
+    "power": {
+      "default": {},
+      "type": "object",
+      "properties": {
+        "delay": {
+          "default": 60,
+          "description": "How many seconds Windows waits before shutting down or restarting, so you can still cancel it. `0` doesn't wait.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 315360000
+        }
+      }
+    },
     "cpu": {
       "default": {},
       "type": "object",

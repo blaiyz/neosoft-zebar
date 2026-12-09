@@ -135,7 +135,7 @@ Clicking a section opens a popup beside it, which closes when you click anywhere
 | Media title                  | Every player, with its artist, album, progress and controls                |
 | Power                        | Lock, sleep, sign out, restart and shut down, which all ask you to confirm |
 
-Restart and shut down wait a minute before they happen, and you can cancel them from the Power flyout. Scrolling over the volume icon changes the volume, over the workspaces switches workspace, and over the media section switches player.
+Restart and shut down wait a minute before they happen (`power.delay`), and you can cancel them from the Power flyout. Scrolling over the volume icon changes the volume, over the workspaces switches workspace, and over the media section switches player.
 
 ### System tray (experimental)
 

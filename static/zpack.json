@@ -89,7 +89,7 @@
           },
           {
             "program": "shutdown",
-            "argsRegex": "^/(a|l|(s|r) /t 60)$"
+            "argsRegex": "^/(a|l|(s|r) /t \\d{1,9})$"
           },
           {
             "program": "rundll32",

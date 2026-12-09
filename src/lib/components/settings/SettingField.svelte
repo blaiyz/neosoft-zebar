@@ -52,6 +52,7 @@
       type="number"
       aria-label={field.label}
       min={field.control.minimum}
+      max={field.control.maximum}
       value={value as number}
       onchange={(event) => {
         change(event.currentTarget.valueAsNumber);
