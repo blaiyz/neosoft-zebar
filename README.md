@@ -256,7 +256,7 @@ The taskbar must:
 - Let clicks through its empty areas, so you can use the Zebar widget underneath
 - Have centered icons
 
-Enable taskbar integration in `config.json`, then adjust the widget's sizes and margins until the icons line up:
+Enable taskbar integration in `config.json`, then adjust the widget's sizes and margins until the icons line up. The `secondary` settings apply on every monitor but the primary one, whose taskbar usually holds less, and `secondaryExtraIcons` left empty uses `extraIcons`:
 
 ```json
 {
@@ -264,11 +264,14 @@ Enable taskbar integration in `config.json`, then adjust the widget's sizes and 
   "taskbarIntegration": {
     "enabled": true,
     "extraIcons": 0,
+    "secondaryExtraIcons": null,
     "primaryMonitorSelection": "all",
     "secondaryMonitorSelection": "monitor",
     "iconWidth": "50px",
     "marginLeft": "50px",
-    "marginRight": "290px"
+    "marginRight": "290px",
+    "secondaryMarginLeft": "50px",
+    "secondaryMarginRight": "1rem"
   }
   ...
 }

@@ -147,8 +147,8 @@
             leftCurve={!config.bar.attachSides}
             class="h-full max-w-full"
             innerClass={[
-              "flex h-full items-center px-4",
-              isOnPrimaryMonitor() && "pl-zlby"
+              "flex h-full items-center pr-4",
+              isOnPrimaryMonitor() ? "pl-zlby" : "pl-zlby-secondary"
             ]}
           >
             <SectionRow
@@ -185,7 +185,7 @@
           {#if after.length > 0}
             <Group
               leftCurve={false}
-              class="left-full h-full -translate-x-[1%] [&&]:absolute"
+              class="left-full h-full translate-x-[-1%] [&&]:absolute"
               innerClass="h-full pr-3"
             >
               <SectionRow
@@ -214,8 +214,8 @@
             rightCurve={!config.bar.attachSides}
             class="h-full max-w-full"
             innerClass={[
-              "flex h-full items-center justify-end pr-4 pl-2",
-              isOnPrimaryMonitor() && "pr-zrby"
+              "flex h-full items-center justify-end pl-2",
+              isOnPrimaryMonitor() ? "pr-zrby" : "pr-zrby-secondary"
             ]}
           >
             <SectionRow

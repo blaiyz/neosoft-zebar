@@ -1,5 +1,10 @@
 <script lang="ts">
-  import { fieldsOf, toLabel, type Field } from "#lib/config_form.ts";
+  import {
+    descriptionOf,
+    fieldsOf,
+    toLabel,
+    type Field
+  } from "#lib/config_form.ts";
   import type { BarPart, SectionId } from "#lib/sections.ts";
   import { config, updateSetting } from "#lib/state/config.svelte.ts";
   import { readPalette } from "#lib/theme_palette.ts";
@@ -67,6 +72,8 @@
     weather: [["weather", "Weather"]]
   };
 
+  const taskbarDescription = descriptionOf("taskbarIntegration");
+
   // Most sections share a description, which is only worth reading once.
   const sharedDescription = fieldsOf("sections", { only: ["power"] })[0]
     ?.description;
@@ -126,6 +133,7 @@
     {/if}
     <SettingsGroup
       title={selected === "taskbar" ? "Taskbar integration" : toLabel(selected)}
+      description={selected === "taskbar" ? taskbarDescription : undefined}
       {fields}
     >
       {#if section}

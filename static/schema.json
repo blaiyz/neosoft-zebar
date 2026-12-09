@@ -612,7 +612,7 @@
       }
     },
     "taskbarIntegration": {
-      "description": "Whether to integrate with the windows taskbar.\n\nRight now, this feature only adds an area at the center of the widget that contains the window icons. Please see README for more information.",
+      "description": "Experimental. Leaves room in the middle of the bar for the Windows taskbar's icons, so the taskbar can sit over the bar.\n\nThe taskbar has to be set up for it first, and the sizes and margins below take some tweaking until the icons line up. See Taskbar Integration in the README for how.",
       "default": {},
       "type": "object",
       "properties": {
@@ -623,17 +623,23 @@
         },
         "extraIcons": {
           "default": 0,
-          "description": "The number of additional icons that appear in the taskbar (like windows logo or search).",
+          "description": "The number of additional icons that appear in the taskbar on the primary monitor (like windows logo or search).",
           "type": "number"
+        },
+        "secondaryExtraIcons": {
+          "default": null,
+          "description": "The number of additional icons that appear in the taskbar on other monitors. Empty uses `extraIcons`.",
+          "type": ["number", "null"]
         },
         "primaryMonitorSelection": {
           "default": "all",
-          "description": "Which windows to include in the number of taskbar icons.",
+          "description": "Which windows to include in the number of taskbar icons on the primary monitor.",
           "type": "string",
           "enum": ["workspace", "monitor", "all"]
         },
         "secondaryMonitorSelection": {
           "default": "monitor",
+          "description": "Which windows to include in the number of taskbar icons on other monitors.",
           "type": "string",
           "enum": ["workspace", "monitor", "all"]
         },
@@ -645,13 +651,25 @@
         },
         "marginLeft": {
           "default": "1rem",
-          "description": "Space to keep clear at the left end of the bar.",
+          "description": "Space to keep clear at the left end of the bar on the primary monitor.",
           "type": "string",
           "pattern": "^[^;{}]*$"
         },
         "marginRight": {
           "default": "1rem",
-          "description": "Space to keep clear at the right end of the bar.",
+          "description": "Space to keep clear at the right end of the bar on the primary monitor.",
+          "type": "string",
+          "pattern": "^[^;{}]*$"
+        },
+        "secondaryMarginLeft": {
+          "default": "1rem",
+          "description": "Space to keep clear at the left end of the bar on other monitors.",
+          "type": "string",
+          "pattern": "^[^;{}]*$"
+        },
+        "secondaryMarginRight": {
+          "default": "1rem",
+          "description": "Space to keep clear at the right end of the bar on other monitors.",
           "type": "string",
           "pattern": "^[^;{}]*$"
         }

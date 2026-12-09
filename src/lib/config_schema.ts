@@ -464,21 +464,48 @@ const taskbarIntegration = z
       .number()
       .default(0)
       .describe(
-        "The number of additional icons that appear in the taskbar (like windows logo or search)."
+        "The number of additional icons that appear in the taskbar on the primary monitor (like windows logo or search)."
+      ),
+    secondaryExtraIcons: z
+      .number()
+      .nullable()
+      .default(null)
+      .describe(
+        "The number of additional icons that appear in the taskbar on other monitors. Empty uses `extraIcons`."
       ),
     primaryMonitorSelection: windowSelection
       .default("all")
-      .describe("Which windows to include in the number of taskbar icons."),
-    secondaryMonitorSelection: windowSelection.default("monitor"),
+      .describe(
+        "Which windows to include in the number of taskbar icons on the primary monitor."
+      ),
+    secondaryMonitorSelection: windowSelection
+      .default("monitor")
+      .describe(
+        "Which windows to include in the number of taskbar icons on other monitors."
+      ),
     iconWidth: cssValue()
       .default("50px")
       .describe("The width of one taskbar icon."),
     marginLeft: cssValue()
       .default("1rem")
-      .describe("Space to keep clear at the left end of the bar."),
+      .describe(
+        "Space to keep clear at the left end of the bar on the primary monitor."
+      ),
     marginRight: cssValue()
       .default("1rem")
-      .describe("Space to keep clear at the right end of the bar.")
+      .describe(
+        "Space to keep clear at the right end of the bar on the primary monitor."
+      ),
+    secondaryMarginLeft: cssValue()
+      .default("1rem")
+      .describe(
+        "Space to keep clear at the left end of the bar on other monitors."
+      ),
+    secondaryMarginRight: cssValue()
+      .default("1rem")
+      .describe(
+        "Space to keep clear at the right end of the bar on other monitors."
+      )
   })
   .prefault({});
 
@@ -569,8 +596,8 @@ export const configSchema = z.object({
   performance,
   taskbarIntegration: taskbarIntegration.describe(
     [
-      "Whether to integrate with the windows taskbar.",
-      "Right now, this feature only adds an area at the center of the widget that contains the window icons. Please see README for more information."
+      "Experimental. Leaves room in the middle of the bar for the Windows taskbar's icons, so the taskbar can sit over the bar.",
+      "The taskbar has to be set up for it first, and the sizes and margins below take some tweaking until the icons line up. See Taskbar Integration in the README for how."
     ].join("\n\n")
   ),
   providers: providers.describe(

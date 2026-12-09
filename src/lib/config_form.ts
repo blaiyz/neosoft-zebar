@@ -16,7 +16,12 @@ export type Option = { value: unknown; label: string };
 export type Control =
   | { type: "toggle" }
   | { type: "choice"; options: Option[] }
-  | { type: "number"; minimum: number | undefined; maximum: number | undefined }
+  | {
+      type: "number";
+      minimum: number | undefined;
+      maximum: number | undefined;
+      nullable: boolean;
+    }
   | { type: "text"; nullable: boolean };
 
 export type Field = {
@@ -72,7 +77,8 @@ function toControl(property: Property): Control | null {
     return {
       type: "number",
       minimum: property.minimum,
-      maximum: property.maximum
+      maximum: property.maximum,
+      nullable: types.includes("null")
     };
   }
   if (types.includes("string")) {
@@ -90,6 +96,10 @@ function propertyAt(path: string) {
   }
   return property;
 }
+
+/** The description of a setting or a group of them, from the JSON schema. */
+export const descriptionOf = (path: string) =>
+  propertyAt(path).description ?? "";
 
 /**
  * The fields of a group of settings, read from the JSON schema. The schema already

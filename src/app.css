@@ -88,6 +88,8 @@
   --spacing-zby: var(--bar-margin-y);
   --spacing-zrby: var(--right-margin);
   --spacing-zlby: var(--left-margin);
+  --spacing-zrby-secondary: var(--secondary-right-margin);
+  --spacing-zlby-secondary: var(--secondary-left-margin);
 }
 
 @layer base {

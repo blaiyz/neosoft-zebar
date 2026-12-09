@@ -35,12 +35,19 @@
 
     return new Set(windows.map((window) => window.processName)).size;
   };
+
+  /** Other monitors use the primary's count unless they have their own. */
+  let extraIcons = $derived(
+    isOnPrimaryMonitor()
+      ? config.taskbarIntegration.extraIcons
+      : (config.taskbarIntegration.secondaryExtraIcons ??
+          config.taskbarIntegration.extraIcons)
+  );
 </script>
 
 <div
   class="transition-[width]"
   style="width: calc({glazewm
-    ? config.taskbarIntegration.extraIcons +
-      getIconCount(glazewm, config.taskbarIntegration)
+    ? extraIcons + getIconCount(glazewm, config.taskbarIntegration)
     : 0} * var(--process-icon-width));"
 ></div>

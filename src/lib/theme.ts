@@ -76,7 +76,9 @@ export function applyTheme(
       }),
       "--process-icon-width": taskbar.iconWidth,
       "--left-margin": taskbar.marginLeft,
-      "--right-margin": taskbar.marginRight
+      "--right-margin": taskbar.marginRight,
+      "--secondary-left-margin": taskbar.secondaryMarginLeft,
+      "--secondary-right-margin": taskbar.secondaryMarginRight
     },
     customCss: theme.customCss
   };

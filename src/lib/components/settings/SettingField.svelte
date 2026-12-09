@@ -47,15 +47,16 @@
       onchange={change}
     />
   {:else if field.control.type === "number"}
+    {@const { nullable } = field.control}
     <input
       class="field-input"
       type="number"
       aria-label={field.label}
       min={field.control.minimum}
       max={field.control.maximum}
-      value={value as number}
-      onchange={(event) => {
-        change(event.currentTarget.valueAsNumber);
+      value={(value as number | null) ?? ""}
+      onchange={({ currentTarget: input }) => {
+        change(nullable && input.value === "" ? null : input.valueAsNumber);
       }}
     />
   {:else}
