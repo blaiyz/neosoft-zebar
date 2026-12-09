@@ -40,6 +40,15 @@ import Notebook from "@tabler/icons-svelte/icons/notebook";
 import FileTypePdf from "@tabler/icons-svelte/icons/file-type-pdf";
 import FileZip from "@tabler/icons-svelte/icons/file-zip";
 import BrandAndroid from "@tabler/icons-svelte/icons/brand-android";
+import World from "@tabler/icons-svelte/icons/world";
+import BrandVlc from "@tabler/icons-svelte/icons/brand-vlc";
+import BrandAmd from "@tabler/icons-svelte/icons/brand-amd";
+import Gpu from "@tabler/icons-svelte/icons/gpu";
+import Calculator from "@tabler/icons-svelte/icons/calculator";
+import Camera from "@tabler/icons-svelte/icons/camera";
+import DeviceDesktopShare from "@tabler/icons-svelte/icons/device-desktop-share";
+import Bug from "@tabler/icons-svelte/icons/bug";
+import BinaryTree from "@tabler/icons-svelte/icons/binary-tree";
 import type { Window } from "glazewm";
 
 // Imported one at a time for offline support and tree shaking. The first entry that
@@ -59,6 +68,7 @@ const ICONS: { appNames: string[]; icon: Icon }[] = [
   { appNames: ["firefox"], icon: BrandFirefox },
   { appNames: ["zen"], icon: CircleLetterZ },
   { appNames: ["msedge"], icon: BrandEdge },
+  { appNames: ["brave"], icon: World },
   { appNames: ["discord"], icon: BrandDiscord },
   { appNames: ["spotify"], icon: BrandSpotify },
   {
@@ -66,7 +76,8 @@ const ICONS: { appNames: string[]; icon: Icon }[] = [
       "azure vpn client",
       "AutoHotkey Window Spy",
       "ProtonVPN",
-      "clash-verge"
+      "clash-verge",
+      "wireguard"
     ],
     icon: Spy
   },
@@ -111,7 +122,28 @@ const ICONS: { appNames: string[]; icon: Icon }[] = [
     icon: FileTypePdf
   },
   { appNames: ["7zFM", "WinRAR", "WinZip", "bandizip"], icon: FileZip },
-  { appNames: ["MuMuPlayer"], icon: BrandAndroid }
+  { appNames: ["MuMuPlayer"], icon: BrandAndroid },
+  { appNames: ["vlc"], icon: BrandVlc },
+  { appNames: ["RadeonSoftware"], icon: BrandAmd },
+  {
+    appNames: ["NVIDIA app", "nvcplui", "NVIDIA GeForce Experience"],
+    icon: Gpu
+  },
+  { appNames: ["Calculator", "CalculatorApp"], icon: Calculator },
+  { appNames: ["Camera", "WindowsCamera"], icon: Camera },
+  {
+    appNames: [
+      "mstsc",
+      "msrdc",
+      "msrdcw",
+      "SelfService",
+      "CDViewer",
+      "wfica32"
+    ],
+    icon: DeviceDesktopShare
+  },
+  { appNames: ["DbgX.Shell", "windbg"], icon: Bug },
+  { appNames: ["Wireshark"], icon: BinaryTree }
 ];
 
 const lowerCaseIcons = ICONS.map(({ appNames, icon }) => ({
