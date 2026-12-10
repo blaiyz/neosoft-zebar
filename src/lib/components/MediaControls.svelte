@@ -75,7 +75,9 @@
   });
 
   let progress = $derived(
-    Math.round((session.position / session.endTime) * 100) || 0
+    session.endTime > 0
+      ? Math.min(100, Math.round((session.position / session.endTime) * 100))
+      : 0
   );
 
   // Room for them is kept beside the title, which keeps the bar from changing width
@@ -268,7 +270,7 @@
     <div
       class="capsule relative flex h-8 items-center overflow-hidden rounded-full bg-zb-surface-2 pr-3 pl-0.5"
     >
-      <span class="fill" style:width="{progress}%"></span>
+      <span class="fill" style:translate="{progress - 100}%"></span>
       <Reveal when={skips}>{@render skip("Previous", onprevious, false)}</Reveal
       >
       <button
@@ -313,12 +315,13 @@
     white-space: nowrap;
   }
 
+  /* As wide as the capsule and slid into view, as moving it lays nothing out. */
   .fill {
     position: absolute;
-    inset: 0 auto 0 0;
+    inset: 0;
     border-radius: 999px;
     background: color-mix(in srgb, hsl(var(--accent)) 30%, hsl(var(--bg)));
-    transition: width var(--time-melt) var(--spring-melt);
+    transition: translate var(--time-melt) var(--spring-melt);
   }
 
   /* Its size is fixed, so the bars changing height lay out nothing around it. */

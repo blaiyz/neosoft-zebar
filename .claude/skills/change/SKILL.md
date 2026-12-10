@@ -43,8 +43,8 @@ pnpm verify       # lint, check and a dev build; never pnpm build for this
 
 - If the owner asked for a review loop with the request: `/review-loop [level]` now, after the checks. Not otherwise.
 - Update `docs/architecture.md`, the README and anything else that now reads false.
+- Update `notes/HANDOFF.md`: what's waiting for a commit, what's left open and what's unconfirmed. Do this for every change, so that a new session can take over at any point.
 - Give the owner:
   1. What changed and which test tier ran, with the result.
   2. What to try after reloading Zebar, as a short list. Say plainly that the widget itself is untested.
   3. A commit message in the style of `git log`, with a body explaining why when it isn't obvious, and no attribution lines. Nothing gets committed or pushed.
-- Note anything left open in `notes/HANDOFF.md` (or run `/handoff` at the end).

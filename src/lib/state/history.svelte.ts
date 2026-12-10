@@ -6,39 +6,28 @@ import { untrack } from "svelte";
 /** How many readings each series keeps. */
 export const HISTORY_LENGTH = 60;
 
-type History = {
-  cpu: number[];
-  memory: number[];
-  /** Bytes per second. */
-  download: number[];
-  upload: number[];
-};
+/** Both directions come from the same reading, in bytes per second. */
+type Traffic = { download: number; upload: number };
 
 /**
  * Recent readings, for the flyouts to draw. The flyout window starts later than the
- * bar and can be closed, so it couldn't collect its own.
+ * bar and can be closed, so it couldn't collect its own. Each provider's are shared
+ * on their own, so that a reading only redraws the graphs that show it.
  */
-export const history = new RemoteState<History>("history", {
-  cpu: [],
-  memory: [],
-  download: [],
-  upload: []
-});
+export const history = {
+  cpu: new RemoteState<number[]>("history.cpu", []),
+  memory: new RemoteState<number[]>("history.memory", []),
+  traffic: new RemoteState<Traffic[]>("history.traffic", [])
+};
 
-type Reading = [series: keyof History, value: number];
-
-/** Adds readings to the end of their series, in one write. */
-function record(read: () => Reading[] | null) {
+/** Adds each reading to the end of its series. */
+function record<T>(series: RemoteState<T[]>, read: () => T | undefined) {
   $effect(() => {
-    const readings = read();
-    if (!readings || !isOnPrimaryMonitor()) return;
+    const reading = read();
+    if (reading === undefined || !isOnPrimaryMonitor()) return;
 
     untrack(() => {
-      const next = { ...history.value };
-      for (const [series, value] of readings) {
-        next[series] = [...next[series], value].slice(-HISTORY_LENGTH);
-      }
-      history.value = next;
+      series.value = [...series.value, reading].slice(-HISTORY_LENGTH);
     });
   });
 }
@@ -48,22 +37,12 @@ function record(read: () => Reading[] | null) {
  * records, because every bar sees the same numbers.
  */
 export function initHistory() {
-  record(() => {
-    const usage = providers.cpu?.usage;
-    return usage === undefined ? null : [["cpu", usage]];
-  });
-  record(() => {
-    const usage = providers.memory?.usage;
-    return usage === undefined ? null : [["memory", usage]];
-  });
-  // Both directions come from the same reading, so they're written together.
-  record(() => {
+  record(history.cpu, () => providers.cpu?.usage);
+  record(history.memory, () => providers.memory?.usage);
+  record(history.traffic, () => {
     const traffic = providers.network?.traffic;
     return traffic
-      ? [
-          ["download", traffic.received.bytes],
-          ["upload", traffic.transmitted.bytes]
-        ]
-      : null;
+      ? { download: traffic.received.bytes, upload: traffic.transmitted.bytes }
+      : undefined;
   });
 }

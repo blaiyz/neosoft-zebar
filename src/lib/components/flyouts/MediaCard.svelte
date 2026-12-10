@@ -56,7 +56,7 @@
       <div class="h-1 overflow-hidden rounded-full bg-zb-surface-3">
         <div
           class="bar h-full rounded-full bg-zb-accent"
-          style:width="{progress}%"
+          style:translate="{progress - 100}%"
         ></div>
       </div>
       <div class="flex justify-between text-xs text-zb-dim tabular-nums">
@@ -95,7 +95,7 @@
 <style>
   /* Glides for as long as the playhead's tick, so it moves on without stopping. */
   .bar {
-    transition: width 1s linear;
+    transition: translate 1s linear;
   }
 
   :global(.still) .bar {

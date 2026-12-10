@@ -33,8 +33,14 @@
     class="h-28"
     compressed
     series={[
-      { values: history.value.upload, class: "text-zb-memory" },
-      { values: history.value.download, class: "text-zb-accent" }
+      {
+        values: history.traffic.value.map(({ upload }) => upload),
+        class: "text-zb-memory"
+      },
+      {
+        values: history.traffic.value.map(({ download }) => download),
+        class: "text-zb-accent"
+      }
     ]}
   />
 </div>

@@ -71,12 +71,13 @@ Project skills in `.claude/skills/`, each also a slash command.
 - `/review-loop`: fresh reviewer agents (`.claude/agents/reviewer.md`) review a change until a round comes back clean. Only when the owner asks.
 - `/release`: prepare a release and its notes. The owner runs the workflows.
 - `/updates`: Dependabot PRs, a red CI run, moving to a new Zebar version.
-- `/handoff`: end of a session: update the notes and give the commit message.
+- `/handoff`: end of a session: tidy the notes and give the commit message.
 
 ## Session continuity
 
 Chat history doesn't carry over between sessions, so state lives in files.
 
 - At the start: if `notes/` exists, read `notes/HANDOFF.md` (state, next steps, machine setup) and `notes/CONTEXT.md` (goals, constraints).
-- At the end (`/handoff`): update `notes/HANDOFF.md` to say what's true now and move old history to `notes/archive/`. Put public-safe findings in `docs/research/<topic>.md` with sources and dates.
+- After each task, before reporting it: update `notes/HANDOFF.md` to say what's true now, including what's waiting for a commit and what's left, so that a new session can take over at any point. This covers every task, whether or not a skill was used.
+- At the end (`/handoff`): the same for the whole session, and move old history to `notes/archive/`. Put public-safe findings in `docs/research/<topic>.md` with sources and dates.
 - `notes/` is gitignored, so search tools that respect `.gitignore` won't find it. Open its files by path. The writing rules above don't apply there: it is Claude's own space for anything useful to a later session.

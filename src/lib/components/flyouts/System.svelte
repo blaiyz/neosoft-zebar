@@ -34,7 +34,7 @@
 <Well title="Processor" tone="--cpu">
   <Graph
     max={100}
-    series={[{ values: history.value.cpu, class: "text-zb-cpu" }]}
+    series={[{ values: history.cpu.value, class: "text-zb-cpu" }]}
   />
   {#if cpu}
     <Row label="Usage">{Math.round(cpu.usage)}%</Row>
@@ -50,7 +50,7 @@
 <Well title="Memory" tone="--memory">
   <Graph
     max={100}
-    series={[{ values: history.value.memory, class: "text-zb-memory" }]}
+    series={[{ values: history.memory.value, class: "text-zb-memory" }]}
   />
   {#if memory}
     <Row label="Used">
@@ -80,7 +80,7 @@
           <div
             class="disk h-full rounded-full"
             style:--tone="var({diskTones[index % diskTones.length]})"
-            style:width="{used}%"
+            style:translate="{used - 100}%"
           ></div>
         </div>
       </div>
@@ -115,6 +115,6 @@
 <style>
   .disk {
     background: hsl(var(--tone));
-    transition: width var(--time-melt) var(--spring-melt);
+    transition: translate var(--time-melt) var(--spring-melt);
   }
 </style>
