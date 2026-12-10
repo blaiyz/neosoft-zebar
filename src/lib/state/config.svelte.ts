@@ -80,7 +80,7 @@ const lookOf = ({
     media.style,
     workspaces.style,
     bar.gradient,
-    bar.roundGradient,
+    bar.backgroundSpan,
     bar.attachSides,
     bar.outerMarginLeft,
     bar.outerMarginRight,
