@@ -176,11 +176,12 @@
       </div>
       <div class="relative flex h-full items-center">
         {#if taskbar}
-          <!-- The taskbar's icons stay in the centre, and the rest float either side. -->
+          <!-- The taskbar's icons stay in the centre, and the rest float either side,
+            overlapping by a pixel so that no gap shows between them. -->
           {#if before.length > 0}
             <Group
               rightCurve={false}
-              class="right-full h-full translate-x-[1%] [&&]:absolute"
+              class="right-full h-full translate-x-px [&&]:absolute"
               innerClass="h-full pl-3"
             >
               <SectionRow
@@ -200,7 +201,7 @@
           {#if after.length > 0}
             <Group
               leftCurve={false}
-              class="left-full h-full translate-x-[-1%] [&&]:absolute"
+              class="left-full h-full -translate-x-px [&&]:absolute"
               innerClass="h-full pr-3"
             >
               <SectionRow

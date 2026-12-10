@@ -6,6 +6,7 @@ type Property = {
   description?: string;
   minimum?: number;
   maximum?: number;
+  multipleOf?: number;
   properties?: Record<string, Property>;
   /** How the schema writes a setting that can also be `null`. */
   anyOf?: Property[];
@@ -20,8 +21,10 @@ export type Control =
       type: "number";
       minimum: number | undefined;
       maximum: number | undefined;
+      step: number | undefined;
       nullable: boolean;
     }
+  | { type: "slider"; minimum: number; maximum: number }
   | { type: "text"; nullable: boolean };
 
 export type Field = {
@@ -57,6 +60,24 @@ function toOption(value: unknown): Option {
 const optionRank = (value: unknown) =>
   value === false ? 2 : value === "auto" ? 1 : 0;
 
+/** The most values a number can have for each of them to get a button. */
+const MAX_BUTTONS = 5;
+
+/** A number with a limit on both sides can have something better than a text field. */
+function toRange({ type, minimum, maximum }: Property): Control | null {
+  if (minimum === undefined || maximum === undefined) return null;
+
+  const count = maximum - minimum + 1;
+  if (type === "integer" && count <= MAX_BUTTONS) {
+    const values = Array.from({ length: count }, (_, step) => minimum + step);
+    return { type: "choice", options: values.map(toOption) };
+  }
+  // Percentages are the only ones with a range like this.
+  return maximum <= 100 && maximum - minimum >= 50
+    ? { type: "slider", minimum, maximum }
+    : null;
+}
+
 /** Lists, and objects with no fixed keys, have no general form and get none here. */
 function toControl(property: Property): Control | null {
   if (property.enum) {
@@ -74,10 +95,13 @@ function toControl(property: Property): Control | null {
     .filter((type) => type !== undefined);
   if (types.includes("boolean")) return { type: "toggle" };
   if (types.includes("number") || types.includes("integer")) {
+    const range = toRange(property);
+    if (range) return range;
     return {
       type: "number",
       minimum: property.minimum,
       maximum: property.maximum,
+      step: property.multipleOf,
       nullable: types.includes("null")
     };
   }

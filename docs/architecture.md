@@ -13,7 +13,7 @@ Zebar finds packs one directory below `~/.glzr/zebar/`, and installs marketplace
 `monitorSelection: all` starts one instance per monitor, each in its own webview with its own JavaScript heap. There is no shared process:
 
 - Module-level state in `src/lib/` exists once per monitor. `providers.glazewm` reports from that monitor's point of view (`currentMonitor`, `currentWorkspaces`).
-- `src/lib/state/autotiler.svelte.ts` ignores focus changes on other monitors, so exactly one instance reacts to each one.
+- `src/lib/state/autotiler.svelte.ts` only arranges the workspaces on its own monitor, so no two instances work on the same one.
 - `isOnPrimaryMonitor()` compares Tauri's current and primary monitors the way Zebar does, by name, position and size, so it works without GlazeWM. It starts as `false` and rechecks when the window moves or resizes.
 - Each instance sets its own click-through state.
 - `RemoteState` (`src/lib/state/remote_state.svelte.ts`) is a value shared between windows over `BroadcastChannel`. It's replaced whole, and a window that opens later asks the others for it. It holds what's true right now and is lost when every window closes, so it suits the open flyout, a pending shutdown and recent readings, while settings go through the config document.
@@ -104,7 +104,9 @@ The tray section is the one place that has to be careful with providers: nothing
 
 `src/routes/settings/` is a normal window. A widget isn't allowed to start a native drag, so `TitleBar.svelte` moves it with `setPosition`, from screen coordinates that don't change as the window moves under the pointer. It has no button on the taskbar, because GlazeWM ignores Zebar's windows, so taskbar integration couldn't make room for one. The settings button on the bar shows that it's open instead, and closes it. `settings_window.svelte.ts` keeps one window at a time with a Web Lock, through `holdSingleWindow()` in `single_window.ts` like the flyout window, and the button asks the browser whether the lock is held before choosing to open or close, because the browser lets go of the lock however the window ends. The dock in the title bar switches pages. Everything about one part of the bar is in one place: on the Sections page, `BarMap.svelte` is a small copy of the bar that picks which part's settings are shown below it. Each page has a color of its own from the theme, set as `--tone`, which the controls inside it take on.
 
-Forms come from `static/schema.json` through `fieldsOf()` in `src/lib/config_form.ts`. Each key's type, values and description are already there, so a new key has a form as soon as a page shows its group. Lists and free-form objects have no general form, and pages handle those themselves, like the theme colors and `bar.primaryMonitorOnly`.
+Forms come from `static/schema.json` through `fieldsOf()` in `src/lib/config_form.ts`. Each key's type, values and description are already there, so a new key has a form as soon as a page shows its group. Lists and free-form objects have no general form, and pages handle those themselves, like the theme colors and `bar.primaryMonitorOnly`. A number's limits pick its control: a percentage is a slider, a range of up to five values is a row of buttons, one with a `multipleOf` has buttons that go up and down by it, and the rest are text fields. A slider saves when it's let go. `SettingField` can also show a value that isn't at its own path, which is how the Tiling page reuses the fields of `tiling` for one workspace or monitor.
+
+`Select.svelte` is a menu in the theme's own look. It's a popover, so it's drawn above the page and closes by itself, and CSS anchor positioning keeps it at its button.
 
 ## Styling
 
@@ -131,6 +133,20 @@ Zebar adds its own `normalize.css` to every widget when the document loads, outs
 GlazeWM is reached through the `glazewm` provider, whose `runCommand` issues WM commands. It is optional at runtime: `providers.glazewm` stays `null` without it.
 
 Click-through relies on a GlazeWM binding mode. A keybinding enables and immediately disables a mode named `ct`, and `binding_modes.svelte.ts` treats each activation as one toggle of its own state, throttled so that the instance on each monitor stays in step. The reason is explained in a comment in that file: binding modes don't inherit the default keybindings, so staying in the mode isn't an option.
+
+## Auto tiling
+
+GlazeWM has no layouts. It opens a window beside the focused one, in whichever direction that one's split runs, and everything else has to be made of its commands: `move` a window one step, `set-tiling-direction` and `size`. Each one shows on the screen, so the fewer it takes, the better.
+
+- **`layouts.ts`** in `src/lib/tiling/` says where windows belong, as a plan of nested splits that depends only on their order, the settings and the workspace's size. `layoutOf()` picks a workspace's layout and the settings for it: its own, then its monitor's by number, then by shape, then the default. An exception only holds what it sets for itself, and `withException()` fills in the rest from `tiling`. In the config it can also be a layout's name alone, which the schema turns into an object. The settings window draws its previews from the same plans.
+- **`tree.ts`** is a model of GlazeWM's tree that predicts what each command does. `move()` refuses to go past the edge of the workspace, where GlazeWM would send the window to another monitor. `resize()` sends whole percents, because GlazeWM reads `33.3%` as 33 pixels.
+- **`arrange.ts`** finds the commands from a tree to a plan by trying them on the model, and keeps the shortest way. It also prepares for the next window: `aimAhead()` tries both directions on the focused window, and picks the one after which a new window needs the fewest moves.
+- **`workspace.ts`** compares a workspace with what it was last time, to tell apart windows that opened or closed, which it arranges, and windows that were moved by hand. Unless `tiling.forceLayout` is on, the layout then stays out of that workspace until it has one window left or its layout changes, and new windows split the focused one. With it on, windows that were moved or resized go back. Sizes set by hand are kept for as long as their split has the same number of windows. After arranging, it looks at the result again, and gives up after three tries rather than fight GlazeWM.
+- **`autotiler.svelte.ts`** in `src/lib/state/` runs it, over a connection of its own, since the provider's workspaces can be behind what GlazeWM has. Every event makes it read the windows again, one run at a time, and a run stops when a window opens or closes partway.
+
+Two things in GlazeWM to know about when changing the moves. When a window leaves, only the split right around it is removed, so one that was alone in two nested splits leaves the outer one behind empty, which shows as a gap. And a window that's moved out of a split counts as focused if the split had focus. `shift()` in `arrange.ts` takes care of both, so moves go through it.
+
+GlazeWM sends no event for a resize, so one is only noticed at the next event, like a change of focus. A change to the tiling direction is ignored on purpose, so that one made by hand lasts until the next window has focus. `smart` has no plan: it only sets the direction of the focused window by its shape.
 
 ## Privileged actions
 

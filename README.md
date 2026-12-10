@@ -11,7 +11,7 @@ A Zebar v3 configuration built with Svelte and Tailwind, forked from [Neobrutal 
 - A settings window with a live preview, which can also share your settings and themes as a file
 - Flyouts for audio devices, media players, the calendar, network and system details, and power options
 - Customizable layout and appearance
-- Built-in auto-tiler
+- Built-in auto-tiler with 8 layouts, which can be different for each workspace and monitor
 - Multi-monitor support
 - Windows taskbar integration (experimental)
 - Background effects (Acrylic, Blur, Mica)
@@ -106,6 +106,39 @@ Open `config.json` in VS Code, or any editor that supports JSON Schema, to see a
 **Arranging:** on the Sections page of the settings window, drag sections between the left, middle and right groups. The workspaces move the same way, and the settings, power and heart buttons move as one. With taskbar integration, the taskbar's icons stay in the center, and anything in the middle group sits on either side of them. In `config.json`, this is `arrangement`, with a list for each group.
 
 **Styles:** `workspaces.style` and `media.style` each have four looks, with live previews on the Sections page of the settings window.
+
+**Auto tiling:** with GlazeWM, the bar can automatically arrange windows into a layout. It's off by default. Turn it on and pick a layout on the Tiling page of the settings window, or set `autoTiling` to `true` and use `tiling.layout`:
+
+| Layout                | `tiling.layout` | How it arranges windows                                            |
+| --------------------- | --------------- | ------------------------------------------------------------------ |
+| Dwindle (the default) | `dwindle`       | Each window splits the space that's left, towards the bottom right |
+| Spiral                | `spiral`        | Like dwindle, but the windows go around in a spiral                |
+| Master stack          | `master`        | One big window on one side, and the rest stacked next to it        |
+| Centered master       | `center`        | One big window in the middle, and the rest on both of its sides    |
+| Columns               | `columns`       | All windows side by side                                           |
+| Rows                  | `rows`          | All windows on top of each other                                   |
+| Grid                  | `grid`          | Rows with the same number of windows                               |
+| Smart split           | `smart`         | New windows split the focused window, based on its aspect ratio    |
+
+`tiling.workspaces` and `tiling.monitors` set a different layout for specific workspaces and monitors, or turn auto tiling off there. Monitors are numbered from the left, and `vertical` and `ultrawide` are for all monitors with that shape:
+
+```jsonc
+{
+  "autoTiling": true,
+  "tiling": {
+    "layout": "dwindle",
+    "workspaces": {
+      "4": { "layout": "master", "master": { "size": 70, "side": "right" } },
+      "5": "off"
+    },
+    "monitors": { "vertical": "rows", "2": "grid" }
+  }
+}
+```
+
+Each of them can have its own `splitByRatio`, `minAspectRatio`, `master`, `newWindows` and `forceLayout` settings, like workspace 4 here. Anything it leaves out uses the settings in `tiling`.
+
+If you move a window yourself and it no longer fits the layout, the windows on that workspace stay how you left them until you change the layout. To always keep the layout instead, turn on `tiling.forceLayout`. Windows you move then go back to their place.
 
 **Performance:** the bar is always on screen, so it pays to keep it light. These settings are on the Behavior page of the settings window:
 

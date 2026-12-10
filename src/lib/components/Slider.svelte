@@ -6,23 +6,31 @@
     value: number;
     label: string;
     onchange: (value: number) => void;
+    /** Called with the final value, once the hand lets go. */
+    onrelease?: (value: number) => void;
     /** Beads rising into a wave around the value, or a rail with a swelling knob. */
     variant?: "wave" | "swell";
     /** Greys it out. It keeps its place, and can still be moved. */
     muted?: boolean;
+    min?: number;
     max?: number;
     /** How far one notch of the mouse wheel moves it. */
     wheelStep?: number;
+    /** Whether the mouse wheel moves it, which it shouldn't on a page that scrolls. */
+    wheel?: boolean;
   };
 
   let {
     value,
     label,
     onchange,
+    onrelease,
     variant = "swell",
     muted = false,
+    min = 0,
     max = 100,
-    wheelStep = 5
+    wheelStep = 5,
+    wheel = true
   }: Props = $props();
 
   const BEADS = 29;
@@ -54,7 +62,7 @@
   });
 
   let percent = $derived(
-    Math.max(0, Math.min(100, (glide.current / max) * 100))
+    Math.max(0, Math.min(100, ((glide.current - min) / (max - min)) * 100))
   );
 
   const beads = Array.from({ length: BEADS }, (_, index) => {
@@ -73,7 +81,7 @@
 
   const hold = (next: number) => {
     clearTimeout(release);
-    const clamped = Math.max(0, Math.min(max, Math.round(next)));
+    const clamped = Math.max(min, Math.min(max, Math.round(next)));
     if (clamped === shown) return;
     held = clamped;
     onchange(clamped);
@@ -81,6 +89,7 @@
 
   const letGo = () => {
     clearTimeout(release);
+    onrelease?.(shown);
     release = setTimeout(() => {
       held = null;
     }, HOLD_TIME);
@@ -90,7 +99,7 @@
 
   const fromPointer = ({ clientX, currentTarget }: PointerOnSlider) => {
     const { left, width } = currentTarget.getBoundingClientRect();
-    hold(((clientX - left) / width) * max);
+    hold(min + ((clientX - left) / width) * (max - min));
   };
 
   const onPointerDown = (event: PointerOnSlider) => {
@@ -105,11 +114,13 @@
   };
 
   const onPointerEnd = () => {
+    if (!dragging) return;
     dragging = false;
     letGo();
   };
 
   const onWheel = (event: WheelEvent) => {
+    if (!wheel) return;
     event.preventDefault();
     hold(shown + (event.deltaY < 0 ? wheelStep : -wheelStep));
     letGo();
@@ -144,7 +155,7 @@
   role="slider"
   tabindex="0"
   aria-label={label}
-  aria-valuemin={0}
+  aria-valuemin={min}
   aria-valuemax={max}
   aria-valuenow={shown}
   onpointerdown={onPointerDown}
@@ -243,8 +254,8 @@
   .fill {
     background: linear-gradient(
       to right,
-      hsl(var(--volume-start)),
-      hsl(var(--volume-end))
+      hsl(var(--slider-start, var(--volume-start))),
+      hsl(var(--slider-end, var(--volume-end)))
     );
   }
 
@@ -257,7 +268,7 @@
     place-items: center;
     overflow: hidden;
     border-radius: 999px;
-    background: hsl(var(--volume-end));
+    background: hsl(var(--slider-end, var(--volume-end)));
     color: hsl(var(--bg));
     font-size: 0.85rem;
     font-weight: 700;
@@ -301,6 +312,6 @@
   }
 
   .ticks i.lit {
-    background: hsl(var(--volume-end));
+    background: hsl(var(--slider-end, var(--volume-end)));
   }
 </style>

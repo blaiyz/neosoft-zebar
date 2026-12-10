@@ -586,9 +586,240 @@
       }
     },
     "autoTiling": {
-      "default": true,
-      "description": "Whether to enable built-in automatic tiling of windows.",
+      "default": false,
+      "description": "Automatically arrange windows into a layout. Only works with GlazeWM.",
       "type": "boolean"
+    },
+    "tiling": {
+      "description": "Options for the built-in automatic tiling, like which layout each workspace uses.",
+      "default": {},
+      "type": "object",
+      "properties": {
+        "layout": {
+          "default": "dwindle",
+          "description": "The layout to use on all workspaces, unless `workspaces` or `monitors` sets a different one.\n\n`dwindle`- Each window splits the space that's left, towards the bottom right corner.\n\n`spiral`- Like dwindle, but the windows go around in a spiral.\n\n`master`- One big master window on one side, and the rest stacked next to it.\n\n`center`- The master window in the middle, with the rest on both of its sides.\n\n`columns`- All windows side by side.\n\n`rows`- All windows on top of each other.\n\n`grid`- Rows with the same number of windows.\n\n`smart`- New windows split the focused window, based on its aspect ratio.",
+          "type": "string",
+          "enum": [
+            "dwindle",
+            "spiral",
+            "master",
+            "center",
+            "columns",
+            "rows",
+            "grid",
+            "smart"
+          ]
+        },
+        "workspaces": {
+          "description": "Layouts for specific workspaces, by their name in the GlazeWM config. `off` turns off auto tiling there. Instead of only a name, a layout can also have its own `splitByRatio`, `minAspectRatio`, `master`, `newWindows` and `forceLayout`, and uses the settings here for the ones it leaves out. For example `{ \"4\": \"columns\", \"5\": { \"layout\": \"master\", \"master\": { \"size\": 70 } } }`.",
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "dwindle",
+                  "spiral",
+                  "master",
+                  "center",
+                  "columns",
+                  "rows",
+                  "grid",
+                  "smart",
+                  "off"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "layout": {
+                    "type": "string",
+                    "enum": [
+                      "dwindle",
+                      "spiral",
+                      "master",
+                      "center",
+                      "columns",
+                      "rows",
+                      "grid",
+                      "smart",
+                      "off"
+                    ]
+                  },
+                  "splitByRatio": {
+                    "type": "boolean"
+                  },
+                  "minAspectRatio": {
+                    "type": "number",
+                    "minimum": 0.1,
+                    "maximum": 10,
+                    "multipleOf": 0.1
+                  },
+                  "master": {
+                    "type": "object",
+                    "properties": {
+                      "side": {
+                        "type": "string",
+                        "enum": ["auto", "left", "right", "top", "bottom"]
+                      },
+                      "size": {
+                        "type": "integer",
+                        "minimum": 10,
+                        "maximum": 90
+                      },
+                      "count": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 5
+                      }
+                    }
+                  },
+                  "newWindows": {
+                    "type": "string",
+                    "enum": ["last", "focused", "first"]
+                  },
+                  "forceLayout": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "monitors": {
+          "description": "Layouts for specific monitors. `vertical` is for all monitors that are taller than they are wide, `ultrawide` is for monitors that are at least twice as wide as they are tall, and a number is for a single monitor, counted from the left. For example `{ \"vertical\": \"rows\", \"2\": \"grid\" }`. If a workspace has its own layout, that one is used instead.",
+          "type": "object",
+          "propertyNames": {
+            "type": "string",
+            "pattern": "^(vertical|ultrawide|[1-9]\\d*)$"
+          },
+          "additionalProperties": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "dwindle",
+                  "spiral",
+                  "master",
+                  "center",
+                  "columns",
+                  "rows",
+                  "grid",
+                  "smart",
+                  "off"
+                ]
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "layout": {
+                    "type": "string",
+                    "enum": [
+                      "dwindle",
+                      "spiral",
+                      "master",
+                      "center",
+                      "columns",
+                      "rows",
+                      "grid",
+                      "smart",
+                      "off"
+                    ]
+                  },
+                  "splitByRatio": {
+                    "type": "boolean"
+                  },
+                  "minAspectRatio": {
+                    "type": "number",
+                    "minimum": 0.1,
+                    "maximum": 10,
+                    "multipleOf": 0.1
+                  },
+                  "master": {
+                    "type": "object",
+                    "properties": {
+                      "side": {
+                        "type": "string",
+                        "enum": ["auto", "left", "right", "top", "bottom"]
+                      },
+                      "size": {
+                        "type": "integer",
+                        "minimum": 10,
+                        "maximum": 90
+                      },
+                      "count": {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 5
+                      }
+                    }
+                  },
+                  "newWindows": {
+                    "type": "string",
+                    "enum": ["last", "focused", "first"]
+                  },
+                  "forceLayout": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            ]
+          }
+        },
+        "splitByRatio": {
+          "default": true,
+          "description": "Whether dwindle and spiral split windows based on their aspect ratio. On vertical monitors, this gives you a few rows before windows get split side by side. If disabled, the direction alternates with every window.",
+          "type": "boolean"
+        },
+        "minAspectRatio": {
+          "default": 1.4,
+          "description": "Windows wider than this get split side by side, and the rest get split into top and bottom.",
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 10,
+          "multipleOf": 0.1
+        },
+        "master": {
+          "default": {},
+          "type": "object",
+          "properties": {
+            "side": {
+              "default": "auto",
+              "description": "Where to put the master window in master stack. Auto uses the left side, or the top on vertical monitors.",
+              "type": "string",
+              "enum": ["auto", "left", "right", "top", "bottom"]
+            },
+            "size": {
+              "default": 55,
+              "description": "How much of the screen the master window takes up, in percent.",
+              "type": "integer",
+              "minimum": 10,
+              "maximum": 90
+            },
+            "count": {
+              "default": 1,
+              "description": "The number of master windows.",
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 5
+            }
+          }
+        },
+        "newWindows": {
+          "default": "last",
+          "description": "Where to place new windows: after all the others, after the focused window, or before all the others. Smart split always places them next to the focused window.",
+          "type": "string",
+          "enum": ["last", "focused", "first"]
+        },
+        "forceLayout": {
+          "default": false,
+          "description": "Always keep the layout. Windows you move or resize go back to their place. If disabled, they stay how you left them.",
+          "type": "boolean"
+        }
+      }
     },
     "clickThroughByDefault": {
       "default": false,

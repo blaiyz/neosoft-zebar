@@ -5,8 +5,8 @@
 </script>
 
 <SettingsGroup
-  title="GlazeWM"
-  fields={fieldsOf("", { only: ["autoTiling", "clickThroughByDefault"] })}
+  title="Bar"
+  fields={fieldsOf("", { only: ["clickThroughByDefault"] })}
 />
 <SettingsGroup title="Performance" fields={fieldsOf("performance")}>
   <Description

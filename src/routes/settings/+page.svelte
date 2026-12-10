@@ -4,6 +4,7 @@
   import LayoutPage from "#lib/components/settings/LayoutPage.svelte";
   import BehaviorPage from "#lib/components/settings/BehaviorPage.svelte";
   import SectionsPage from "#lib/components/settings/SectionsPage.svelte";
+  import TilingPage from "#lib/components/settings/TilingPage.svelte";
   import TitleBar from "#lib/components/settings/TitleBar.svelte";
   import { skipConfigFades } from "#lib/state/config.svelte.ts";
   import { runSettingsWindow } from "#lib/state/settings_window.svelte.ts";
@@ -11,6 +12,7 @@
   import LayoutGrid from "@lucide/svelte/icons/layout-grid";
   import Palette from "@lucide/svelte/icons/palette";
   import PanelTop from "@lucide/svelte/icons/panel-top";
+  import PanelsTopLeft from "@lucide/svelte/icons/panels-top-left";
   import SlidersHorizontal from "@lucide/svelte/icons/sliders-horizontal";
   import { onMount } from "svelte";
 
@@ -28,6 +30,12 @@
       tone: "--ws-2"
     },
     { label: "Layout", icon: PanelTop, page: LayoutPage, tone: "--ws-3" },
+    {
+      label: "Tiling",
+      icon: PanelsTopLeft,
+      page: TilingPage,
+      tone: "--ws-1"
+    },
     {
       label: "Behavior",
       icon: SlidersHorizontal,

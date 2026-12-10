@@ -457,6 +457,126 @@ const tray = z
   })
   .prefault({});
 
+export const tilingLayouts = [
+  "dwindle",
+  "spiral",
+  "master",
+  "center",
+  "columns",
+  "rows",
+  "grid",
+  "smart"
+] as const;
+
+const layoutOrOff = z.enum([...tilingLayouts, "off"]);
+
+const splitByRatio = z.boolean();
+const minAspectRatio = z.number().min(0.1).max(10).multipleOf(0.1);
+const masterSide = z.enum(["auto", "left", "right", "top", "bottom"]);
+const masterSize = z.int().min(10).max(90);
+const masterCount = z.int().min(1).max(5);
+const newWindows = z.enum(["last", "focused", "first"]);
+const forceLayout = z.boolean();
+
+const tilingException = z.object({
+  layout: layoutOrOff.optional(),
+  splitByRatio: splitByRatio.optional(),
+  minAspectRatio: minAspectRatio.optional(),
+  master: z
+    .object({
+      side: masterSide.optional(),
+      size: masterSize.optional(),
+      count: masterCount.optional()
+    })
+    .optional(),
+  newWindows: newWindows.optional(),
+  forceLayout: forceLayout.optional()
+});
+
+/** The name of a layout alone is short for one with no settings of its own. */
+const layoutOrException = z.union([
+  layoutOrOff.transform((layout): z.infer<typeof tilingException> => ({
+    layout
+  })),
+  tilingException
+]);
+
+const tiling = z
+  .object({
+    layout: z
+      .enum(tilingLayouts)
+      .default("dwindle")
+      .describe(
+        [
+          "The layout to use on all workspaces, unless `workspaces` or `monitors` sets a different one.",
+          "`dwindle`- Each window splits the space that's left, towards the bottom right corner.",
+          "`spiral`- Like dwindle, but the windows go around in a spiral.",
+          "`master`- One big master window on one side, and the rest stacked next to it.",
+          "`center`- The master window in the middle, with the rest on both of its sides.",
+          "`columns`- All windows side by side.",
+          "`rows`- All windows on top of each other.",
+          "`grid`- Rows with the same number of windows.",
+          "`smart`- New windows split the focused window, based on its aspect ratio."
+        ].join("\n\n")
+      ),
+    workspaces: z
+      .record(z.string(), layoutOrException)
+      .default({})
+      .describe(
+        'Layouts for specific workspaces, by their name in the GlazeWM config. `off` turns off auto tiling there. Instead of only a name, a layout can also have its own `splitByRatio`, `minAspectRatio`, `master`, `newWindows` and `forceLayout`, and uses the settings here for the ones it leaves out. For example `{ "4": "columns", "5": { "layout": "master", "master": { "size": 70 } } }`.'
+      ),
+    monitors: z
+      .record(
+        z
+          .string()
+          .regex(
+            /^(vertical|ultrawide|[1-9]\d*)$/,
+            "Only `vertical`, `ultrawide` or a monitor's number"
+          ),
+        layoutOrException
+      )
+      .default({})
+      .describe(
+        'Layouts for specific monitors. `vertical` is for all monitors that are taller than they are wide, `ultrawide` is for monitors that are at least twice as wide as they are tall, and a number is for a single monitor, counted from the left. For example `{ "vertical": "rows", "2": "grid" }`. If a workspace has its own layout, that one is used instead.'
+      ),
+    splitByRatio: splitByRatio
+      .default(true)
+      .describe(
+        "Whether dwindle and spiral split windows based on their aspect ratio. On vertical monitors, this gives you a few rows before windows get split side by side. If disabled, the direction alternates with every window."
+      ),
+    minAspectRatio: minAspectRatio
+      .default(1.4)
+      .describe(
+        "Windows wider than this get split side by side, and the rest get split into top and bottom."
+      ),
+    master: z
+      .object({
+        side: masterSide
+          .default("auto")
+          .describe(
+            "Where to put the master window in master stack. Auto uses the left side, or the top on vertical monitors."
+          ),
+        size: masterSize
+          .default(55)
+          .describe(
+            "How much of the screen the master window takes up, in percent."
+          ),
+        count: masterCount.default(1).describe("The number of master windows.")
+      })
+      .prefault({}),
+    newWindows: newWindows
+      .default("last")
+      .describe(
+        "Where to place new windows: after all the others, after the focused window, or before all the others. Smart split always places them next to the focused window."
+      ),
+    forceLayout: forceLayout
+      .default(false)
+      .describe(
+        "Always keep the layout. Windows you move or resize go back to their place. If disabled, they stay how you left them."
+      )
+  })
+  .prefault({});
+
 const windowSelection = z.enum(["workspace", "monitor", "all"]);
 
 const taskbarIntegration = z
@@ -592,8 +712,13 @@ export const configSchema = z.object({
   tray,
   autoTiling: z
     .boolean()
-    .default(true)
-    .describe("Whether to enable built-in automatic tiling of windows."),
+    .default(false)
+    .describe(
+      "Automatically arrange windows into a layout. Only works with GlazeWM."
+    ),
+  tiling: tiling.describe(
+    "Options for the built-in automatic tiling, like which layout each workspace uses."
+  ),
   clickThroughByDefault: z
     .boolean()
     .default(false)
