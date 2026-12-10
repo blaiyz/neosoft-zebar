@@ -28,7 +28,6 @@
   type Marker = {
     x: number;
     width: number;
-    total: number;
     color: number;
     /** The way it last moved, which decides which of its ends leads. */
     direction: "left" | "right";
@@ -59,7 +58,6 @@
     const last = untrack(() => marker);
     marker = found && {
       ...found,
-      total: x,
       direction: last && found.x < last.x ? "left" : "right"
     };
   };
@@ -86,12 +84,12 @@
   {@attach followCurrent}
 >
   {#if hasMarker && marker}
-    <span class="frame" style:width="{marker.total}px">
+    <span class="origin">
       <span
         class={["marker", marker.direction]}
         style:--c="hsl(var(--ws-{marker.color}))"
         style:left="{marker.x}px"
-        style:right="{marker.total - marker.x - marker.width}px"
+        style:right="{-marker.x - marker.width}px"
       ></span>
     </span>
   {/if}
@@ -136,11 +134,13 @@
 </div>
 
 <style>
-  .frame {
+  /* Has no width, so that both ends of the marker are measured from the start of the
+     row. Measured from its far end, they would jump when a workspace comes or goes. */
+  .origin {
     position: absolute;
-    top: 0;
-    bottom: 0;
+    inset-block: 0;
     left: 0;
+    width: 0;
     pointer-events: none;
   }
 

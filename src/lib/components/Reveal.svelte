@@ -10,7 +10,6 @@
   type Props = {
     when?: boolean;
     anchor?: "start" | "end";
-    fly?: boolean;
     class?: ClassValue;
     children: Snippet;
   };
@@ -18,7 +17,6 @@
   let {
     when = true,
     anchor = "start",
-    fly = true,
     class: className = "",
     children
   }: Props = $props();
@@ -28,7 +26,6 @@
   items={when ? [true] : []}
   key={() => "content"}
   {anchor}
-  {fly}
   class={className}
 >
   {#snippet item()}

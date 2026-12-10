@@ -12,8 +12,11 @@
    * Items are positioned from measured widths instead of by the normal flow, and
    * CSS transitions move them. A transition continues from wherever the element
    * currently is, so a change that arrives halfway through another one can't make
-   * anything jump. Leaving items stay rendered with their last value, and take up
-   * no space while they go. An item that returns before that finishes turns around.
+   * anything jump. Leaving items stay rendered with their last value, and an item
+   * that returns before it has gone turns around.
+   *
+   * Items grow and shrink as fast as their space opens and closes, so that they
+   * always fit in it. One that replaces another takes over its space.
    */
   type Props = {
     items: T[];
@@ -21,8 +24,6 @@
     item: Snippet<[T]>;
     /** The side that stays still while the row changes width. */
     anchor?: "start" | "end";
-    /** Whether items fly in and out. If not, the changing width reveals them. */
-    fly?: boolean;
     /** Lays items out in a grid of this many columns, sized by the largest item. */
     columns?: number;
     class?: ClassValue;
@@ -33,7 +34,6 @@
     key,
     item,
     anchor = "start",
-    fly = true,
     columns,
     class: className
   }: Props = $props();
@@ -41,12 +41,23 @@
   class Entry {
     id: string | number;
     value: T;
+    /** Where it starts, or where its middle is while it's `centred`. */
     offset = $state(0);
     row = $state(0);
+    /** Whether it has no space of its own, on its way in or out. */
+    centred = $state(false);
     leaving = $state(false);
+    /** Whether it moves with a transition. */
     placed = $state(false);
+    measured = false;
+    /** The part that grows and shrinks. */
+    face: Element | null = null;
     width = 0;
     height = 0;
+    /** Once it's leaving, the item that took over its space. */
+    successor: Entry | null = null;
+    /** Once it's leaving, the item that was before it. */
+    previous: Entry | null = null;
     removal: ReturnType<typeof setTimeout> | undefined;
 
     constructor(id: string | number, value: T) {
@@ -58,7 +69,10 @@
   // Entries are only ever appended, so that the order on screen can change without
   // moving a DOM node, which would cancel its running transitions.
   let entries = $state.raw<Entry[]>([]);
+  /** Those that aren't leaving, in order from the side that stays still. */
+  let shown: Entry[] = [];
 
+  let list = $state<HTMLElement>();
   let width = $state(0);
   let height = $state<number>();
   let settled = $state(false);
@@ -66,24 +80,45 @@
   const findEntry = (id: string | number) =>
     entries.find((entry) => entry.id === id);
 
+  const middleOf = (entry: Entry): number => {
+    if (entry.leaving) {
+      return entry.successor
+        ? middleOf(entry.successor)
+        : endOf(entry.previous);
+    }
+    return entry.centred ? entry.offset : entry.offset + entry.width / 2;
+  };
+
+  /** Where the space of an item ends, or where it was if it has closed. */
+  const endOf = (entry: Entry | null): number => {
+    if (!entry) return 0;
+    if (entry.leaving) return endOf(entry.successor ?? entry.previous);
+    return entry.centred ? entry.offset : entry.offset + entry.width;
+  };
+
   const place = () => {
-    const shown = items.flatMap((value) => findEntry(key(value)) ?? []);
     if (columns) {
-      placeInGrid(shown, columns);
+      placeInGrid(columns);
       return;
     }
 
-    if (anchor === "end") shown.reverse();
-
     let offset = 0;
     for (const entry of shown) {
+      if (!entry.measured) continue;
+      entry.centred = false;
       entry.offset = offset;
       offset += entry.width;
     }
     width = offset;
+
+    for (const entry of entries) {
+      if (!entry.leaving) continue;
+      entry.offset = middleOf(entry);
+      entry.centred = true;
+    }
   };
 
-  const placeInGrid = (shown: Entry[], perRow: number) => {
+  const placeInGrid = (perRow: number) => {
     const cellWidth = Math.max(0, ...shown.map((entry) => entry.width));
     const cellHeight = Math.max(0, ...shown.map((entry) => entry.height));
 
@@ -103,24 +138,89 @@
     }, motion.duration);
   };
 
-  const reconcile = (next: T[]) => {
-    const nextIds = new Set(next.map(key));
-    for (const entry of entries) {
-      if (!entry.leaving && !nextIds.has(entry.id)) leave(entry);
-    }
+  /** Where an item is right now, partway through a change or not. */
+  const currentSpan = ({ face, offset }: Entry) => {
+    if (!list || !face) return { middle: offset, end: offset };
+    const row = list.getBoundingClientRect();
+    const { left, right } = face.getBoundingClientRect();
+    const [near, far] =
+      anchor === "end"
+        ? [row.right - right, row.right - left]
+        : [left - row.left, right - row.left];
+    return { middle: (near + far) / 2, end: far };
+  };
 
-    for (const value of next) {
-      const id = key(value);
-      const entry = findEntry(id);
-      if (entry) {
-        clearTimeout(entry.removal);
-        entry.leaving = false;
-        entry.value = value;
+  /** The arriving items between one that stays, or the start, and the next one. */
+  const arrivalsAfter = (stayed: Entry | null, arriving: Entry[]) => {
+    const rest = stayed ? shown.slice(shown.indexOf(stayed) + 1) : shown;
+    const end = rest.findIndex((entry) => !arriving.includes(entry));
+    return end < 0 ? rest : rest.slice(0, end);
+  };
+
+  /**
+   * Pairs each leaving item with one arriving in the same place, between the same
+   * two items that stay, and starts the rest where their space is about to open.
+   */
+  const handOver = (before: Entry[], arriving: Entry[]) => {
+    let previous: Entry | null = null;
+    let successors = arrivalsAfter(null, arriving);
+    for (const entry of before) {
+      if (entry.leaving) {
+        entry.previous = previous;
+        entry.successor = successors[0] ?? null;
+        successors = successors.slice(1);
       } else {
-        entries = [...entries, new Entry(id, value)];
+        successors = arrivalsAfter(entry, arriving);
       }
+      previous = entry;
     }
 
+    if (arriving.length === 0) return;
+    let end = 0;
+    for (const entry of shown) {
+      const old = before.find(
+        (other) => other.leaving && other.successor === entry
+      );
+      const span = old || entry.measured ? currentSpan(old ?? entry) : null;
+      if (!entry.measured) {
+        entry.centred = true;
+        entry.offset = span?.middle ?? end;
+      }
+      if (span) end = span.end;
+    }
+  };
+
+  const reconcile = (next: T[]) => {
+    const before = shown;
+    const nextIds = next.map(key);
+    for (const entry of before) {
+      if (!nextIds.includes(entry.id)) leave(entry);
+    }
+
+    const arriving: Entry[] = [];
+    shown = next.map((value) => {
+      const id = key(value);
+      const known = findEntry(id);
+      if (!known) {
+        const entry = new Entry(id, value);
+        entries = [...entries, entry];
+        arriving.push(entry);
+        return entry;
+      }
+
+      if (known.leaving) {
+        clearTimeout(known.removal);
+        known.leaving = false;
+        known.successor = null;
+        known.previous = null;
+        arriving.push(known);
+      }
+      known.value = value;
+      return known;
+    });
+    if (anchor === "end") shown.reverse();
+
+    if (!columns) handOver(before, arriving);
     place();
   };
 
@@ -136,7 +236,7 @@
 
   /**
    * Things start animating after the first paint, so that they appear in place at
-   * first. A transition needs a paint at the old value before it can start.
+   * first.
    */
   const afterFirstPaint = (callback: () => void) => {
     let frame = requestAnimationFrame(() => {
@@ -151,16 +251,22 @@
     (entry: Entry): Attachment<HTMLElement> =>
     (element) => {
       const update = (newWidth: number, newHeight: number) => {
+        entry.measured = true;
+        entry.face = element.firstElementChild;
         entry.width = newWidth;
         entry.height = newHeight;
         place();
       };
 
-      // Untracked, so that the attachment only runs again for a new element.
+      // Reading the size also settles the style the item starts from, which its
+      // transitions need.
       const { width: startWidth, height: startHeight } =
         element.getBoundingClientRect();
+      // Untracked, so that the attachment only runs again for a new element.
       untrack(() => {
         update(startWidth, startHeight);
+        // In a grid, an item starts out where it belongs instead of moving there.
+        if (settled && !columns) entry.placed = true;
       });
 
       const observer = new ResizeObserver(([resized]) => {
@@ -187,12 +293,19 @@
     })
   );
 
+  const translate = ({ offset, row, centred }: Entry) => {
+    const x = anchor === "end" ? -offset : offset;
+    const half = anchor === "end" ? "+ 50%" : "- 50%";
+    return `${centred ? `calc(${x}px ${half})` : `${x}px`} ${row}px`;
+  };
+
   onDestroy(() => {
     for (const entry of entries) clearTimeout(entry.removal);
   });
 </script>
 
 <div
+  bind:this={list}
   class={["list", className]}
   class:settled
   class:grid={columns !== undefined}
@@ -203,14 +316,10 @@
     <div
       class={["slot", anchor]}
       class:placed={entry.placed}
-      style:translate="{anchor === 'end' ? -entry.offset : entry.offset}px {entry.row}px"
+      style:translate={translate(entry)}
+      {@attach measure(entry)}
     >
-      <div
-        class="face"
-        class:fly
-        class:leaving={entry.leaving}
-        {@attach measure(entry)}
-      >
+      <div class="face" class:leaving={entry.leaving}>
         {@render item(entry.value)}
       </div>
     </div>
@@ -263,25 +372,19 @@
     height: 100%;
     align-items: center;
     pointer-events: auto;
-  }
-
-  .face.fly {
     transition:
       opacity var(--transition-duration) var(--ease),
       transform var(--transition-duration) var(--ease);
 
     @starting-style {
       opacity: 0;
-      transform: translateY(var(--fly-from));
+      transform: scale(0);
     }
   }
 
-  .face.fly.leaving {
-    opacity: 0;
-    transform: translateY(var(--fly-from));
-  }
-
   .face.leaving {
+    opacity: 0;
+    transform: scale(0);
     pointer-events: none;
   }
 </style>

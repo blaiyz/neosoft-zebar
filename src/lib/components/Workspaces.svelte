@@ -86,8 +86,11 @@
     }
   };
 
+  /** Those with an icon, which is none of them if icons are off. */
   let windows = $derived(
-    glazewm?.displayedWorkspace ? getWindows(glazewm.displayedWorkspace) : []
+    config.workspaces.showIcons && glazewm?.displayedWorkspace
+      ? getWindows(glazewm.displayedWorkspace)
+      : []
   );
   let iconsCapped = $derived(
     partTarget("workspaces.icons") !== undefined && windows.length > ICON_SLOTS
@@ -167,7 +170,7 @@
       <div class="w-max" bind:this={thinButtons}>
         {@render buttonSizes(true)}
       </div>
-      {#if config.workspaces.showIcons && windows[0]}
+      {#if windows[0]}
         {@const Icon = getProcessIcon(windows[0])}
         <div class="w-max" bind:this={oneIcon}>
           <span class="ml-1 flex items-center text-xl"><Icon /></span>
@@ -228,36 +231,34 @@
       {/snippet}
     </AnimatedList>
 
-    <Reveal when={config.workspaces.showIcons}>
-      <div class="flex h-full" bind:this={icons}>
-        <AnimatedList items={shownWindows} key={(child: Window) => child.id}>
-          {#snippet item(child: Window)}
-            {@const Icon = getProcessIcon(child)}
-            <button
-              class={[
-                "ml-1 flex h-full items-center text-xl transition-colors hover:text-zb-accent",
-                child.hasFocus ? "text-zb-focused-process" : "text-zb-process"
-              ]}
-              aria-label={child.title || child.processName}
-              onclick={() => {
-                if (config.workspaces.clickToFocus) {
-                  void glazewm.runCommand(`focus --container-id ${child.id}`);
-                }
-              }}
-            >
-              <Icon />
-            </button>
-          {/snippet}
-        </AnimatedList>
-        <AnimatedList
-          items={iconsCapped ? [windows.length - shownWindows.length] : []}
-          key={() => "more"}
-        >
-          {#snippet item(hidden: number)}
-            <span class="ml-1 w-6 text-center text-sm">+{hidden}</span>
-          {/snippet}
-        </AnimatedList>
-      </div>
-    </Reveal>
+    <div class="flex h-full" bind:this={icons}>
+      <AnimatedList items={shownWindows} key={(child: Window) => child.id}>
+        {#snippet item(child: Window)}
+          {@const Icon = getProcessIcon(child)}
+          <button
+            class={[
+              "ml-1 flex h-full items-center text-xl transition-colors hover:text-zb-accent",
+              child.hasFocus ? "text-zb-focused-process" : "text-zb-process"
+            ]}
+            aria-label={child.title || child.processName}
+            onclick={() => {
+              if (config.workspaces.clickToFocus) {
+                void glazewm.runCommand(`focus --container-id ${child.id}`);
+              }
+            }}
+          >
+            <Icon />
+          </button>
+        {/snippet}
+      </AnimatedList>
+      <AnimatedList
+        items={iconsCapped ? [windows.length - shownWindows.length] : []}
+        key={() => "more"}
+      >
+        {#snippet item(hidden: number)}
+          <span class="ml-1 w-6 text-center text-sm">+{hidden}</span>
+        {/snippet}
+      </AnimatedList>
+    </div>
   </div>
 {/if}
