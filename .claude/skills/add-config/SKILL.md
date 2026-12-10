@@ -31,7 +31,7 @@ Renaming or removing a key: stored documents still carry the old key, and the sc
 
 - [ ] Add it to the `:root` block of `src/themes/presets.css` if it isn't a color, and prefer values relative to `--font-size`, so scaling the bar keeps working.
 - [ ] Colors: raw HSL triplets without commas. Add it to **every** `[data-theme]` block in `src/themes/presets.css`, using a suitable color from that palette. A preset that misses it renders nothing.
-- [ ] Expose a color in the `@theme` block of `src/app.css` as `--color-zb-<name>: hsl(var(--name));`, and add it to `themeColors` in `src/lib/theme.ts`, so that the settings window lists it. A color that a section uses also goes in `SOURCES` in `src/lib/theme_palette.ts`, so that it gets a swatch.
+- [ ] Expose a color in the `@theme` block of `src/app.css` as `--color-zb-<name>: hsl(var(--name));`, and add it to `themeColors` in `src/lib/theme.ts`, so that the settings window lists it and offers it as a swatch. One that shouldn't be a swatch, like a surface, also goes in `NOT_SWATCHES` in `src/lib/theme_palette.ts`.
 - [ ] Classes chosen at runtime go in a lookup table of complete names, because Tailwind only generates what it finds written out in full.
 
 A new preset also needs a name in `themePresets` in `src/lib/config_schema.ts` and a row in the README's table.

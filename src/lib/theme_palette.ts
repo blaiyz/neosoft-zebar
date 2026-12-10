@@ -1,35 +1,30 @@
+import { themeColors } from "#lib/theme.ts";
+
+/** The theme's colors that aren't offered as swatches: surfaces and process icons. */
+const NOT_SWATCHES = [
+  "bg",
+  "muted",
+  "border",
+  "shadow",
+  "bg-focused",
+  "bg-unfocused",
+  "process",
+  "focused-process"
+];
+
+/** The accent and the workspaces start the row, as the most distinct colors. */
+const isLeading = (name: string) => name === "accent" || name.startsWith("ws-");
+
+const offered = themeColors.filter((name) => !NOT_SWATCHES.includes(name));
+
 /**
- * The theme's colors that a swatch can stand for, which include every color a
- * section has, so that each one finds its own. A swatch saves a name rather than
+ * The theme's colors that a swatch can stand for, which have to include every color
+ * a section has, so that each one finds its own. A swatch saves a name rather than
  * the value where it can, so it keeps following the theme when the preset changes.
  */
 const SOURCES = [
-  "accent",
-  "ws-1",
-  "ws-2",
-  "ws-3",
-  "ws-4",
-  "ws-5",
-  "cpu",
-  "cpu-high-usage",
-  "memory",
-  "memory-high-usage",
-  "disk",
-  "disk-high-usage",
-  "battery-good",
-  "battery-mid",
-  "battery-low",
-  "network",
-  "weather",
-  "keyboard",
-  "volume-start",
-  "volume-end",
-  "volume-inner",
-  "tiling-direction",
-  "click-through",
-  "paused",
-  "icon",
-  "text"
+  ...offered.filter(isLeading),
+  ...offered.filter((name) => !isLeading(name))
 ];
 
 /** One color of a preset, with every name it has there. */
