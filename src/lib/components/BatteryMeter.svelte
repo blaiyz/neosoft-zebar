@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { opensFlyout } from "#lib/state/flyouts.svelte.ts";
   import { config } from "#lib/state/config.svelte.ts";
   import { providers } from "#lib/state/providers.svelte.ts";
   import { batteryTone } from "#lib/utils/levels.ts";
@@ -9,7 +8,7 @@
   import BatteryLow from "@lucide/svelte/icons/battery-low";
   import BatteryMedium from "@lucide/svelte/icons/battery-medium";
   import BatteryWarning from "@lucide/svelte/icons/battery-warning";
-  import Meter from "./Meter.svelte";
+  import SystemMeter from "./SystemMeter.svelte";
 
   let battery = $derived(providers.battery);
   let charge = $derived(Math.round(battery?.chargePercent ?? 100));
@@ -28,25 +27,19 @@
 </script>
 
 {#if battery?.state}
-  <button
-    class="block"
-    aria-label="System details"
-    {@attach opensFlyout("system")}
-  >
-    <Meter class={["h-8", toneClasses[tone]]} percent={charge}>
-      {#if battery?.state === "charging"}
-        <BatteryCharging />
-      {:else if (battery?.chargePercent ?? 0) < 20}
-        <BatteryWarning />
-      {:else if (battery?.chargePercent ?? 0) < 50}
-        <BatteryLow />
-      {:else if (battery?.chargePercent ?? 0) < 80}
-        <BatteryMedium />
-      {:else if (battery?.chargePercent ?? 0) <= 100}
-        <BatteryFull />
-      {:else}
-        <Battery />
-      {/if}
-    </Meter>
-  </button>
+  <SystemMeter class={toneClasses[tone]} percent={charge}>
+    {#if battery?.state === "charging"}
+      <BatteryCharging />
+    {:else if (battery?.chargePercent ?? 0) < 20}
+      <BatteryWarning />
+    {:else if (battery?.chargePercent ?? 0) < 50}
+      <BatteryLow />
+    {:else if (battery?.chargePercent ?? 0) < 80}
+      <BatteryMedium />
+    {:else if (battery?.chargePercent ?? 0) <= 100}
+      <BatteryFull />
+    {:else}
+      <Battery />
+    {/if}
+  </SystemMeter>
 {/if}

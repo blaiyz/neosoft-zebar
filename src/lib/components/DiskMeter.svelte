@@ -1,9 +1,8 @@
 <script lang="ts">
   import { config } from "#lib/state/config.svelte.ts";
-  import { opensFlyout } from "#lib/state/flyouts.svelte.ts";
   import { providers } from "#lib/state/providers.svelte.ts";
   import HardDrive from "@lucide/svelte/icons/hard-drive";
-  import Meter from "./Meter.svelte";
+  import SystemMeter from "./SystemMeter.svelte";
 
   /** `c:`, `C:\` and `C:/` all name the same drive. */
   const normalize = (mountPoint: string) =>
@@ -25,21 +24,12 @@
 </script>
 
 {#if disk}
-  <button
-    class="block"
-    aria-label="System details"
-    {@attach opensFlyout("system")}
+  <SystemMeter
+    class={usage >= config.disk.highUsage
+      ? "stroke-zb-disk-high-usage text-zb-disk-high-usage"
+      : "stroke-zb-disk text-zb-disk"}
+    percent={usage}
   >
-    <Meter
-      class={[
-        "h-8",
-        usage >= config.disk.highUsage
-          ? "stroke-zb-disk-high-usage text-zb-disk-high-usage"
-          : "stroke-zb-disk text-zb-disk"
-      ]}
-      percent={usage}
-    >
-      <HardDrive />
-    </Meter>
-  </button>
+    <HardDrive />
+  </SystemMeter>
 {/if}
