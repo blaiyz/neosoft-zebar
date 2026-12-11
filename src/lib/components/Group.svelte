@@ -2,7 +2,10 @@
   import type { AttachmentDirection } from "#lib/config_schema.ts";
   import { config } from "#lib/state/config.svelte.ts";
   import { melt } from "#lib/state/flyouts.svelte.ts";
+  import { layout } from "#lib/state/layout.svelte.ts";
+  import { motion } from "#lib/state/motion.svelte.ts";
   import type { Snippet } from "svelte";
+  import { cubicOut } from "svelte/easing";
   import type { ClassValue } from "svelte/elements";
 
   type Props = {
@@ -50,11 +53,29 @@
 
   let element = $state<HTMLElement>();
   let melted = $derived(element && melt.group === element ? melt : null);
+
+  /**
+   * A group comes and goes with what's in it, so it opens and closes its width
+   * around what it holds, as each section does inside it. The width it opens to is
+   * measured on each frame, as what it holds can still be opening.
+   */
+  const reveal = (node: HTMLElement) => ({
+    duration: layout.ready ? motion.duration : 0,
+    easing: cubicOut,
+    tick: (t: number) => {
+      node.style.width = "";
+      node.style.opacity = "";
+      if (t === 1) return;
+      node.style.width = `${t * node.getBoundingClientRect().width}px`;
+      node.style.opacity = String(t);
+    }
+  });
 </script>
 
 <div
   bind:this={element}
   data-bar-group
+  transition:reveal|global
   class={[
     "shape relative flex h-full items-center border-zb-border bg-zb-base",
     direction,

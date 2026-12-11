@@ -49,9 +49,15 @@
   let beforeShown = $derived(before.some(isItemShown));
   let afterShown = $derived(after.some(isItemShown));
 
-  /** The warning about ignored settings goes at the start of the first group. */
+  /**
+   * The warning about ignored settings goes at the start of the first group, and in
+   * the middle when no group shows, which then holds only the warning.
+   */
   let warningIn = $derived(
-    leftShown ? "left" : middleShown ? "middle" : "right"
+    leftShown ? "left" : middleShown || !rightShown ? "middle" : "right"
+  );
+  let warningAlone = $derived(
+    configStatus.issues.length > 0 && !leftShown && !middleShown && !rightShown
   );
   let gradientDirection = $derived(
     config.bar.gradient === "bottom"
@@ -180,7 +186,7 @@
         {#if taskbar}
           <!-- The taskbar's icons stay in the centre, and the rest float either side,
             overlapping by a pixel so that no gap shows between them. -->
-          {#if beforeShown}
+          {#if beforeShown || warningAlone}
             <Group
               rightCurve={false}
               class="right-full h-full translate-x-px [&&]:absolute"
@@ -193,7 +199,11 @@
               />
             </Group>
           {/if}
-          <Group leftCurve={!beforeShown} rightCurve={!afterShown} class="px-2">
+          <Group
+            leftCurve={!beforeShown && !warningAlone}
+            rightCurve={!afterShown}
+            class="px-2"
+          >
             <ProcessIcons />
           </Group>
           {#if afterShown}
@@ -209,7 +219,7 @@
               />
             </Group>
           {/if}
-        {:else if middleShown}
+        {:else if middleShown || warningAlone}
           <Group class="h-full" innerClass="h-full px-3">
             <SectionRow
               items={middle}
