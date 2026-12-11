@@ -285,7 +285,7 @@ Click-through is toggled through GlazeWM, so it needs two additions to GlazeWM's
 
 Now `Alt + Shift + C` toggles click-through mode.
 
-To start with click-through on, set `clickThroughByDefault` to `true` in `config.json`.
+To start with click-through on, set `clickThroughByDefault` to `true` in `config.json`. The settings, power and heart buttons hide while it's on, unless you set `clickThroughHidesButtons` to `false`.
 
 ## 🧪 Taskbar Integration
 

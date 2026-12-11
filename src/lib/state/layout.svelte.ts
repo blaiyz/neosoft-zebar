@@ -1,6 +1,7 @@
 import {
   arrange,
   collapseSteps,
+  isOneOf,
   partIds,
   partSide,
   pillSections,
@@ -8,6 +9,7 @@ import {
   type PartId,
   type SectionId
 } from "#lib/sections.ts";
+import { toggleModes } from "#lib/state/binding_modes.svelte.ts";
 import { config, configStatus } from "#lib/state/config.svelte.ts";
 import { hasPlayer } from "#lib/state/media.svelte.ts";
 import { isOnPrimaryMonitor } from "#lib/state/monitor.svelte.ts";
@@ -377,6 +379,15 @@ export function isSectionShown(id: SectionId) {
 
   const onPrimary = isOnPrimaryMonitor();
   if (config.bar.primaryMonitorOnly.includes(id) && !onPrimary) return false;
+
+  // The buttons can't be clicked while click-through is on.
+  if (
+    isOneOf(pillSections, id) &&
+    toggleModes.clickThrough &&
+    config.clickThroughHidesButtons
+  ) {
+    return false;
+  }
 
   if (sectionContent[id]?.() === false) return false;
 
