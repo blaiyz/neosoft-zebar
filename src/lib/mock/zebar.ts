@@ -417,10 +417,43 @@ export function shellExec(program: string, args: string[]) {
   return Promise.resolve({ stdout, stderr: "", code: 0 });
 }
 
+type RegionArgs = {
+  rects: { x: number; y: number; width: number; height: number }[] | null;
+};
+
+/** Draws only what the window's region would, in physical pixels. */
+function showRegion({ rects }: RegionArgs) {
+  const scale = devicePixelRatio;
+  const path = rects
+    ?.map(
+      ({ x, y, width, height }) =>
+        `M${x / scale} ${y / scale}h${width / scale}v${height / scale}h${-width / scale}Z`
+    )
+    .join("");
+  document.body.style.clipPath =
+    path === undefined ? "" : path ? `path("${path}")` : "inset(50%)";
+}
+
 if (typeof document !== "undefined") {
-  mockIPC(<T>(command: string) =>
-    Promise.resolve((command.endsWith("_monitor") ? MONITOR : null) as T)
-  );
+  // The pointer's place on screen, which the bar asks for while click-through is on.
+  // The window is at the corner of the screen, in physical pixels.
+  let cursor = { x: -1, y: -1 };
+  addEventListener("pointermove", ({ clientX, clientY }) => {
+    cursor = { x: clientX * devicePixelRatio, y: clientY * devicePixelRatio };
+  });
+  document.documentElement.addEventListener("pointerleave", () => {
+    cursor = { x: -1, y: -1 };
+  });
+  mockIPC(<T>(command: string, payload: unknown) => {
+    if (command === "set_window_region") showRegion(payload as RegionArgs);
+    return Promise.resolve(
+      (command.endsWith("_monitor")
+        ? MONITOR
+        : command.endsWith("cursor_position")
+          ? cursor
+          : null) as T
+    );
+  });
   document.documentElement.style.background = "#1e4f8a";
 
   // In Zebar the bar fills a window with the preset's height, over the desktop.

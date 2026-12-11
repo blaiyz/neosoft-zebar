@@ -287,6 +287,10 @@ Now `Alt + Shift + C` toggles click-through mode.
 
 To start with click-through on, set `clickThroughByDefault` to `true` in `config.json`.
 
+To see what's behind the bar, set `bar.hoverFade` to `clickthrough`, and the group under the pointer fades to `bar.hoverOpacity` while click-through is on, along with the bar's background. `always` fades it whether click-through is on or not.
+
+The widget's window covers the whole edge of the screen, and takes clicks even where nothing is drawn. With `bar.fitWindowToGroups` on, it only takes clicks where the groups are, so that clicks beside and between them reach the windows below without click-through. With a background, which covers the space around the groups, set `bar.gradient` to `disabled` for this to free that space too.
+
 ## 🧪 Taskbar Integration
 
 This is a highly experimental feature: it may not work for everyone, and it takes a lot of tweaking. It leaves gaps in the widget for the taskbar's window icons and system tray, then moves the widget over the taskbar. For both Zebar and the taskbar to keep working, the taskbar needs special configuration.

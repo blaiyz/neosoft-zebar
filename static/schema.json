@@ -77,6 +77,24 @@
           "type": "number",
           "minimum": 0
         },
+        "fitWindowToGroups": {
+          "default": false,
+          "description": "Whether the widget's window only takes clicks where the groups are, so that the rest of the edge of the screen works as if the bar weren't there. A background is part of the bar, so this only frees the space around the groups with `gradient` set to `disabled`. It has no effect with taskbar integration.",
+          "type": "boolean"
+        },
+        "hoverFade": {
+          "default": "off",
+          "description": "Whether the left, middle or right group fades under the pointer, to see what's behind the bar. A group with its flyout open stays as it is, and the background fades with any group that does.\n\n`off`- Nothing fades.\n\n`clickthrough`- Only while click-through is on, which also lets you click what's behind it.\n\n`always`- Whenever the pointer is over it.",
+          "type": "string",
+          "enum": ["off", "clickthrough", "always"]
+        },
+        "hoverOpacity": {
+          "default": 25,
+          "description": "How opaque a group is while it's faded by `hoverFade`, in percent.",
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 100
+        },
         "primaryMonitorOnly": {
           "default": ["network", "media", "volume"],
           "description": "Sections that only appear on the primary monitor.",
