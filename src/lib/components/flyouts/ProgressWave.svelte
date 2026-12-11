@@ -30,8 +30,11 @@
   let track = $state<SVGLineElement>();
   let dot = $state<SVGCircleElement>();
 
-  /** The position and when it arrived, to move on from it smoothly in between. */
-  let reading = $derived({ position, at: performance.now() });
+  /**
+   * The position and when it arrived, or when the track started again, to move on
+   * from it smoothly in between.
+   */
+  let reading = $derived({ position, playing, at: performance.now() });
 
   let moving = $derived(playing && !motion.still);
 
