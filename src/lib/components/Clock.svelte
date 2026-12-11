@@ -9,6 +9,7 @@
   import Collapsible from "./Collapsible.svelte";
 
   let date = $derived(providers.date);
+  let dot = $derived(config.clock.dot);
   let fullDate = $derived(config.clock.fullDate);
   let dateShown = $derived(
     fullDate !== false && partTarget("clock.date") !== 0
@@ -47,7 +48,7 @@
   });
 </script>
 
-<PointFilled class="mr-2" />
+{#if dot === "before" || dot === "both"}<PointFilled class="mr-2" />{/if}
 <button
   class="flex h-full items-center whitespace-nowrap tabular-nums hover:text-zb-accent"
   oncontextmenu={(event) => void toggleDate(event)}
@@ -60,3 +61,4 @@
     <p class="ml-1.5">- {date && formatDate(date.new)}</p>
   </Collapsible>
 </button>
+{#if dot === "after" || dot === "both"}<PointFilled class="ml-2" />{/if}
