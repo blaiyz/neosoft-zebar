@@ -35,6 +35,7 @@
     providers
   } from "#lib/state/providers.svelte.ts";
   import { settingsWindow } from "#lib/state/settings_window.svelte.ts";
+  import { initWindowFit } from "#lib/state/window_fit.svelte.ts";
   import { applyBackgroundEffect } from "#lib/window_effects.ts";
   import { onMount } from "svelte";
 
@@ -113,6 +114,8 @@
   initMediaPresence();
   initHistory();
   initHoverFade();
+  let page = $state<HTMLElement>();
+  initWindowFit(() => page);
   initFlyoutWindow();
   trackActivity({
     // A flyout and the settings are part of the bar, and change how it looks.
@@ -146,7 +149,7 @@
 <!-- A flyout closes when it loses focus. This is for when that doesn't reach it. -->
 <svelte:window onpointerdown={closeFlyout} />
 
-<div class="flex h-full w-full items-center">
+<div bind:this={page} class="flex h-full w-full items-center">
   <div
     class="relative flex h-bar w-full items-stretch font-zb text-zb-size font-base text-zb-text"
   >
@@ -157,6 +160,7 @@
     >
       {#if config.bar.gradient !== "solid" && config.bar.gradient !== "disabled"}
         <div
+          data-bar-background
           class={[
             background,
             gradientDirection,
@@ -165,6 +169,7 @@
           ]}
         ></div>
         <div
+          data-bar-background
           class={[
             background,
             gradientDirection,
@@ -174,6 +179,7 @@
         ></div>
       {:else if config.bar.gradient === "solid"}
         <div
+          data-bar-background
           class={[
             background,
             glazewm?.currentMonitor.hasFocus

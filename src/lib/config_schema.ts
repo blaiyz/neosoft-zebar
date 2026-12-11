@@ -132,6 +132,12 @@ const bar = z
       .min(0)
       .default(400)
       .describe("The duration of transitions (animations) in milliseconds."),
+    fitWindowToGroups: z
+      .boolean()
+      .default(false)
+      .describe(
+        "Whether the widget's window only takes clicks where the groups are, so that the rest of the edge of the screen works as if the bar weren't there. A background is part of the bar, so this only frees the space around the groups with `gradient` set to `disabled`. It has no effect with taskbar integration."
+      ),
     hoverFade: z
       .enum(["off", "clickthrough", "always"])
       .default("off")
