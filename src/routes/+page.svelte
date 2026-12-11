@@ -21,6 +21,7 @@
     initMonitor,
     isOnPrimaryMonitor
   } from "#lib/state/monitor.svelte.ts";
+  import { initMediaPresence } from "#lib/state/media.svelte.ts";
   import { trackActivity } from "#lib/state/motion.svelte.ts";
   import {
     barProviders,
@@ -88,6 +89,7 @@
   initBindingModes();
   initProviders(barProviders);
   initLayout();
+  initMediaPresence();
   initHistory();
   initFlyoutWindow();
   trackActivity({

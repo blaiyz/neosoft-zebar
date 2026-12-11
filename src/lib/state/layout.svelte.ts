@@ -9,6 +9,7 @@ import {
   type SectionId
 } from "#lib/sections.ts";
 import { config, configStatus } from "#lib/state/config.svelte.ts";
+import { hasPlayer } from "#lib/state/media.svelte.ts";
 import { isOnPrimaryMonitor } from "#lib/state/monitor.svelte.ts";
 import { providers, type ProviderName } from "#lib/state/providers.svelte.ts";
 import { fit, type FitInput, type FitSide } from "#lib/utils/fit.ts";
@@ -350,6 +351,23 @@ const sectionProviders: Partial<Record<SectionId, ProviderName>> = {
   weather: "weather"
 };
 
+/**
+ * What a section shows, for the sections that can have nothing to show while their
+ * provider runs, as each one's component has it. A section with nothing to show is
+ * hidden like one that's turned off, so a group that holds only such sections goes
+ * away with them. A section that can render nothing belongs here.
+ */
+const sectionContent: Partial<Record<SectionId, () => boolean>> = {
+  media: hasPlayer,
+  battery: () => Boolean(providers.battery?.state),
+  disk: () => (providers.disk?.disks.length ?? 0) > 0,
+  keyboard: () => Boolean(providers.keyboard?.layout),
+  volume: () =>
+    Boolean(providers.audio?.defaultPlaybackDevice) ||
+    (config.volume.micIndicator &&
+      providers.audio?.defaultRecordingDevice?.isMuted === true)
+};
+
 /** A section waits for its provider, so that it opens at its real width. */
 export function isSectionShown(id: SectionId) {
   if (config.sections[id] === false) return false;
@@ -359,6 +377,8 @@ export function isSectionShown(id: SectionId) {
 
   const onPrimary = isOnPrimaryMonitor();
   if (config.bar.primaryMonitorOnly.includes(id) && !onPrimary) return false;
+
+  if (sectionContent[id]?.() === false) return false;
 
   // The taskbar already shows the time on this monitor.
   if (id === "clock" && onPrimary && config.taskbarIntegration.enabled) {
