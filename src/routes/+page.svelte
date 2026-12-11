@@ -14,6 +14,7 @@
   import {
     barArrangement,
     initLayout,
+    isItemShown,
     trackColumn
   } from "#lib/state/layout.svelte.ts";
   import {
@@ -41,14 +42,16 @@
   let middle = $derived(
     arrangement.middle.filter((item) => item !== "taskbar")
   );
+  // A group whose items are all off, or waiting for their provider, isn't there.
+  let leftShown = $derived(arrangement.left.some(isItemShown));
+  let middleShown = $derived(middle.some(isItemShown));
+  let rightShown = $derived(arrangement.right.some(isItemShown));
+  let beforeShown = $derived(before.some(isItemShown));
+  let afterShown = $derived(after.some(isItemShown));
 
   /** The warning about ignored settings goes at the start of the first group. */
   let warningIn = $derived(
-    arrangement.left.length > 0
-      ? "left"
-      : middle.length > 0
-        ? "middle"
-        : "right"
+    leftShown ? "left" : middleShown ? "middle" : "right"
   );
   let gradientDirection = $derived(
     config.bar.gradient === "bottom"
@@ -156,7 +159,7 @@
         class={["flex h-full min-w-0 justify-start", centered && "pl-zbl"]}
         {@attach trackColumn("left")}
       >
-        {#if arrangement.left.length > 0}
+        {#if leftShown}
           <Group
             leftCurve={!config.bar.attachSides}
             class="h-full max-w-full"
@@ -177,7 +180,7 @@
         {#if taskbar}
           <!-- The taskbar's icons stay in the centre, and the rest float either side,
             overlapping by a pixel so that no gap shows between them. -->
-          {#if before.length > 0}
+          {#if beforeShown}
             <Group
               rightCurve={false}
               class="right-full h-full translate-x-px [&&]:absolute"
@@ -190,14 +193,10 @@
               />
             </Group>
           {/if}
-          <Group
-            leftCurve={before.length === 0}
-            rightCurve={after.length === 0}
-            class="px-2"
-          >
+          <Group leftCurve={!beforeShown} rightCurve={!afterShown} class="px-2">
             <ProcessIcons />
           </Group>
-          {#if after.length > 0}
+          {#if afterShown}
             <Group
               leftCurve={false}
               class="left-full h-full -translate-x-px [&&]:absolute"
@@ -206,11 +205,11 @@
               <SectionRow
                 items={after}
                 content="after"
-                warning={warningIn === "middle" && before.length === 0}
+                warning={warningIn === "middle" && !beforeShown}
               />
             </Group>
           {/if}
-        {:else if middle.length > 0}
+        {:else if middleShown}
           <Group class="h-full" innerClass="h-full px-3">
             <SectionRow
               items={middle}
@@ -224,7 +223,7 @@
         class={["flex h-full min-w-0 justify-end", centered && "pr-zbr"]}
         {@attach trackColumn("right")}
       >
-        {#if arrangement.right.length > 0}
+        {#if rightShown}
           <Group
             rightCurve={!config.bar.attachSides}
             class="h-full max-w-full"

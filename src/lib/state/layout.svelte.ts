@@ -3,6 +3,8 @@ import {
   collapseSteps,
   partIds,
   partSide,
+  pillSections,
+  type BarItem,
   type PartId,
   type SectionId
 } from "#lib/sections.ts";
@@ -364,4 +366,16 @@ export function isSectionShown(id: SectionId) {
   }
 
   return true;
+}
+
+/**
+ * Whether an item on the bar has anything to show. A group with none of these has
+ * no room kept for it, wherever its items are.
+ */
+export function isItemShown(item: BarItem) {
+  if (item === "buttons") return pillSections.some(isSectionShown);
+  if (item === "workspaces") return providers.glazewm !== null;
+  // The taskbar's room only shows with taskbar integration, around its icons.
+  if (item === "taskbar") return false;
+  return isSectionShown(item);
 }
