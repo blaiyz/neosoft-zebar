@@ -147,7 +147,9 @@ export function initWindowFit(root: () => HTMLElement | undefined) {
       frame = requestAnimationFrame(measure);
     };
 
-    // Groups come and go, so the observed set follows the page.
+    // Groups come and go, so the observed set follows the page. A group can also
+    // move without changing size, like when the space around it does, which only
+    // shows in the size of what holds it, padding included.
     const resizes = new ResizeObserver(schedule);
     const observeAll = () => {
       resizes.disconnect();
@@ -156,6 +158,9 @@ export function initWindowFit(root: () => HTMLElement | undefined) {
         "[data-bar-group], [data-bar-background]"
       )) {
         resizes.observe(target);
+        if (target.parentElement) {
+          resizes.observe(target.parentElement, { box: "border-box" });
+        }
       }
       schedule();
     };
