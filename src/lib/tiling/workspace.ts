@@ -2,6 +2,7 @@
  * Decides what to do with the windows of a workspace, from how they're arranged now and
  * what it remembers of them from last time.
  */
+import { getWindows } from "#lib/utils/glaze_wm_utils.ts";
 import {
   ContainerType,
   WindowType,
@@ -20,6 +21,7 @@ import {
   type Shares
 } from "./arrange.ts";
 import {
+  layoutKey,
   planLayout,
   splitAxis,
   type Layout,
@@ -39,7 +41,7 @@ export type Memory = {
   order: string[];
   /** The windows that were tiling. */
   tiled: string[];
-  /** The options the layout was made with. */
+  /** The layout and the settings it goes by. */
   options: string;
   /** Where the layout had the windows, or `null` if it wasn't followed. */
   plan: Plan<string> | null;
@@ -60,18 +62,20 @@ export const withoutChanges = (memory: Memory): Memory => ({
   options: ""
 });
 
+/**
+ * Doesn't count the last attempt, as being cut short says nothing about the layout. One is
+ * always left, since windows that are halfway would pass for moved by hand without it.
+ */
+export function forgetAttempt(memory: Memory) {
+  memory.attempts = Math.max(memory.attempts - 1, 1);
+}
+
 type Result = {
   memory: Memory;
   commands: Command[];
   /** Whether windows were moved or resized, so that the result should be looked at. */
   arranged: boolean;
 };
-
-/** Every window of a workspace, whatever state it's in. */
-const windowsIn = (container: SplitContainer | Window): Window[] =>
-  container.type === ContainerType.WINDOW
-    ? [container]
-    : container.children.flatMap(windowsIn);
 
 function focusedWindow({
   children,
@@ -83,13 +87,16 @@ function focusedWindow({
     : focused;
 }
 
-/** A window that's being dragged or is fullscreen goes back to its place by itself. */
-function isBusy(workspace: Workspace, windows: Window[]) {
-  return (
-    focusedWindow(workspace)?.state.type === WindowType.FULLSCREEN ||
-    windows.some((window) => "activeDrag" in window && window.activeDrag)
+/** Whether a window is being moved or resized with the mouse. */
+export const hasDrag = (workspace: Workspace) =>
+  getWindows(workspace).some(
+    (window) => "activeDrag" in window && window.activeDrag
   );
-}
+
+/** A window that's being dragged or is fullscreen goes back to its place by itself. */
+const isBusy = (workspace: Workspace) =>
+  focusedWindow(workspace)?.state.type === WindowType.FULLSCREEN ||
+  hasDrag(workspace);
 
 /** Puts the tiling windows in a new order, around the places of the ones that aren't. */
 function reorder(order: string[], tiled: string[]) {
@@ -148,27 +155,23 @@ function splitFocused(tree: Tree, windows: Window[], minRatio: number) {
 
 /**
  * What to do with the windows of a workspace now, or `null` if they should be left
- * alone for the moment.
+ * alone for the moment. `mayFocus` is whether it can give focus back to the window that
+ * had it in the workspace.
  */
 export function tileWorkspace(
   workspace: Workspace,
   layout: Layout,
   tiling: Options,
-  previous: Memory | undefined
+  previous: Memory | undefined,
+  mayFocus = true
 ): Result | null {
-  const windows = workspace.children.flatMap(windowsIn);
-  if (isBusy(workspace, windows)) return null;
+  const windows = getWindows(workspace);
+  if (isBusy(workspace)) return null;
 
-  const tree = Tree.from(workspace);
+  const tree = Tree.from(workspace, mayFocus);
   const tiled = leavesOf(tree.root).map(({ id }) => id);
   const isTiled = (id: string) => tiled.includes(id);
-  const { splitByRatio, minAspectRatio, master } = tiling;
-  const options = JSON.stringify([
-    layout,
-    splitByRatio,
-    minAspectRatio,
-    master
-  ]);
+  const options = layoutKey(layout, tiling);
 
   const known = (previous?.order ?? []).filter((id) =>
     windows.some((window) => window.id === id)
@@ -186,7 +189,7 @@ export function tileWorkspace(
   if (tiled.length === 0) return { memory, commands: [], arranged: false };
 
   const leaveAsIs = (byHand: boolean): Result => {
-    splitFocused(tree, windows, minAspectRatio);
+    splitFocused(tree, windows, tiling.minAspectRatio);
     Object.assign(memory, { order: reorder(known, tiled), byHand });
     return { memory, commands: tree.commands, arranged: false };
   };

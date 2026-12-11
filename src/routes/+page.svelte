@@ -60,19 +60,18 @@
   // are rounded, it stays 1px inside them with a curve that follows theirs, or its
   // antialiased edge shows through theirs.
   const roundedEnds = {
-    top: "top-zby right-[calc(var(--bar-margin-right)+1px)] bottom-[calc(var(--bar-margin-y)+1px)] left-[calc(var(--bar-margin-left)+1px)] rounded-b-[calc(var(--radius)-1px)]",
-    bottom:
-      "top-[calc(var(--bar-margin-y)+1px)] right-[calc(var(--bar-margin-right)+1px)] bottom-zby left-[calc(var(--bar-margin-left)+1px)] rounded-t-[calc(var(--radius)-1px)]",
-    floating:
-      "top-[calc(var(--bar-margin-y)+1px)] right-[calc(var(--bar-margin-right)+1px)] bottom-[calc(var(--bar-margin-y)+1px)] left-[calc(var(--bar-margin-left)+1px)] rounded-[calc(var(--radius)-1px)]"
+    top: "mx-px mb-px rounded-b-[calc(var(--radius)-1px)]",
+    bottom: "mx-px mt-px rounded-t-[calc(var(--radius)-1px)]",
+    floating: "m-px rounded-[calc(var(--radius)-1px)]"
   };
   let background = $derived([
     "absolute",
     config.bar.backgroundSpan === "widget"
       ? "inset-0"
-      : config.bar.attachSides
-        ? "top-zby right-zbr bottom-zby left-zbl"
-        : roundedEnds[config.bar.direction]
+      : [
+          "top-zby right-zbr bottom-zby left-zbl",
+          !config.bar.attachSides && roundedEnds[config.bar.direction]
+        ]
   ]);
   let centered = $derived(config.bar.keepMiddleCentered);
 

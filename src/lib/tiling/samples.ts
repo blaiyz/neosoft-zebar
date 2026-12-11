@@ -1,5 +1,6 @@
 import {
   planLayout,
+  settingsOf,
   type Layout,
   type Options,
   type Plan,
@@ -14,6 +15,10 @@ const COUNTS: Partial<Record<Layout, number>> = {
   master: 4
 };
 const DEFAULT_COUNT = 5;
+/** Vertical and ultrawide monitors are drawn small, so any more are hard to make out. */
+const MOST_ON_LONG = 4;
+const isLong = ({ width, height }: Size) =>
+  width < height || width >= height * 2;
 
 /** Smart split has no shape of its own, so this is only one it can end up in. */
 function smartPlan(isWide: boolean): Plan<number> {
@@ -47,9 +52,12 @@ export function samplePlan(
 ): Plan<number> {
   if (layout === "smart") return smartPlan(area.width >= area.height);
 
+  const usual = COUNTS[layout] ?? DEFAULT_COUNT;
   const count = Math.max(
-    COUNTS[layout] ?? DEFAULT_COUNT,
-    layout === "master" || layout === "center" ? options.master.count + 2 : 0
+    isLong(area) ? Math.min(usual, MOST_ON_LONG) : usual,
+    settingsOf(layout, options).master.includes("count")
+      ? options.master.count + 2
+      : 0
   );
   return planLayout(layout, {
     windows: [...Array(count).keys()],

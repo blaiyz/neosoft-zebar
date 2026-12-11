@@ -31,7 +31,7 @@
 />
 <SettingsGroup
   title="Other layouts"
-  description="Use a different layout on specific workspaces or monitors, with its own settings if you want. If both a workspace and its monitor have one, the workspace's is used. Monitors are numbered from the left, starting at 1."
+  description="Use a different layout on specific workspaces or monitors, with its own settings if you want. If both a workspace and its monitor have one, the workspace's is used, and a monitor's number comes before its shape. Monitors are numbered from the left, starting at 1."
 >
   <TilingOverrides />
 </SettingsGroup>

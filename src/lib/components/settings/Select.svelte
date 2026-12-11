@@ -109,7 +109,8 @@
   .select {
     min-width: 0;
     height: 2.5rem;
-    flex: 1;
+    /* Next to another one, the one with the longer name gets more of the room. */
+    flex: 1 1 auto;
     padding-inline: 0.8rem;
     border-radius: var(--control-radius);
     background: var(--surface-2);

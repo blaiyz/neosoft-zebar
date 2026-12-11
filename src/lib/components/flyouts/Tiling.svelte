@@ -12,8 +12,15 @@
     setAutoTiling,
     useDefaultLayout
   } from "#lib/state/tiling.svelte.ts";
-  import { layoutNames, type Layout } from "#lib/tiling/layouts.ts";
+  import {
+    isFixed,
+    layoutNames,
+    settingsOf,
+    type Layout
+  } from "#lib/tiling/layouts.ts";
   import SlidersHorizontal from "@lucide/svelte/icons/sliders-horizontal";
+  import Button from "../Button.svelte";
+  import Drawer from "../Drawer.svelte";
   import Slider from "../Slider.svelte";
   import TilingPreview from "../TilingPreview.svelte";
   import Toggle from "../Toggle.svelte";
@@ -32,7 +39,7 @@
 {#if place}
   {@const { layout, options } = layoutAt(place)}
   {@const named = hovered ?? layout}
-  {@const hasMaster = layout === "master" || layout === "center"}
+  {@const hasMaster = settingsOf(layout, options).master.includes("size")}
   <div class="flex items-baseline justify-between gap-3 px-1">
     <h2 class="flex-none text-lg font-bold">
       {named === "off" ? "Off" : layoutNames[named]}
@@ -62,23 +69,21 @@
         </button>
       {/each}
     </div>
-    <div class={["drawer", hasMaster && "open"]} inert={!hasMaster}>
-      <div class="overflow-hidden">
-        <div class="px-1 pt-3">
-          <p>Master size</p>
-          <Slider
-            label="Master size"
-            value={options.master.size}
-            {...masterSizes}
-            wheel={false}
-            onchange={() => {}}
-            onrelease={(size: number) => {
-              changeLayout(place, { master: { size } });
-            }}
-          />
-        </div>
+    <Drawer isOpen={hasMaster}>
+      <div class="px-1 pt-3">
+        <p>Master size</p>
+        <Slider
+          label="Master size"
+          value={options.master.size}
+          {...masterSizes}
+          wheel={false}
+          onchange={() => {}}
+          onrelease={(size: number) => {
+            changeLayout(place, { master: { size } });
+          }}
+        />
       </div>
-    </div>
+    </Drawer>
   </div>
 
   <div class="flex items-center justify-between px-1">
@@ -93,29 +98,27 @@
   </div>
 
   <div class="grid grid-cols-[1fr_1fr_auto] gap-2">
-    <button
-      class="action"
-      disabled={layout === "off" || layout === "smart"}
-      onclick={() => {
+    <Button
+      class="px-0! whitespace-nowrap"
+      label="Reset windows"
+      disabled={!isFixed(layout)}
+      callback={() => {
         resetWindows(place);
       }}
-    >
-      Reset windows
-    </button>
-    <button
-      class="action"
+    />
+    <Button
+      class="px-0! whitespace-nowrap"
+      label="Use default"
       disabled={!hasOwnLayout(place)}
-      onclick={() => useDefaultLayout(place)}
-    >
-      Use default
-    </button>
-    <button
-      class="action settings"
-      aria-label="Tiling settings"
-      onclick={showSettings}
+      callback={() => useDefaultLayout(place)}
+    />
+    <Button
+      class="w-[2.5rem] px-0! text-[1.15rem]!"
+      label="Tiling settings"
+      callback={showSettings}
     >
       <SlidersHorizontal />
-    </button>
+    </Button>
   </div>
 {/if}
 
@@ -150,51 +153,5 @@
 
   .tile.on {
     background: color-mix(in srgb, hsl(var(--accent)) 20%, hsl(var(--bg)));
-  }
-
-  /* A row of a grid can go between nothing and the height of what's in it. */
-  .drawer {
-    display: grid;
-    grid-template-rows: 0fr;
-    transition: grid-template-rows var(--time-soft) var(--spring-out);
-  }
-
-  .drawer.open {
-    grid-template-rows: 1fr;
-  }
-
-  .action {
-    display: grid;
-    height: 2.6rem;
-    place-items: center;
-    border-radius: var(--control-radius);
-    background: var(--surface-2);
-    font-size: 0.93rem;
-    font-weight: 600;
-    white-space: nowrap;
-    transition:
-      background-color var(--transition-duration) var(--spring-out),
-      opacity var(--transition-duration) var(--spring-out),
-      scale var(--time-soft) var(--spring-soft);
-  }
-
-  .action.settings {
-    width: 2.6rem;
-    font-size: 1.15rem;
-  }
-
-  .action:hover {
-    background: var(--surface-3);
-  }
-
-  .action:active {
-    scale: 0.95;
-  }
-
-  .action:disabled {
-    background: var(--surface-2);
-    cursor: default;
-    opacity: 0.45;
-    scale: none;
   }
 </style>

@@ -18,9 +18,8 @@
   import { motion } from "#lib/state/motion.svelte.ts";
   import { initProviders } from "#lib/state/providers.svelte.ts";
   import { readRegion } from "#lib/state/region.svelte.ts";
-  import { holdSingleWindow } from "#lib/state/single_window.ts";
+  import { holdSingleWindow, showWindow } from "#lib/state/single_window.ts";
   import { exitTime } from "#lib/theme.ts";
-  import { invoke } from "@tauri-apps/api/core";
   import { PhysicalPosition, PhysicalSize } from "@tauri-apps/api/dpi";
   import { onMount, tick } from "svelte";
   import { currentWidget } from "zebar";
@@ -73,7 +72,7 @@
   };
 
   /**
-   * `show()` also gives the window focus, as a press on the bar has just made this app
+   * `showWindow()` also gives the window focus, as a press on the bar has just made this app
    * the foreground one. Closing on blur depends on that, and a widget has no other way
    * of asking for it. It does nothing to a window that's showing, so one flyout replaces
    * another by way of hiding it. The panel comes last, for its animation to be seen from
@@ -85,13 +84,7 @@
     const { tauriWindow } = currentWidget();
     await tauriWindow.setPosition(new PhysicalPosition(next.x, next.y));
     await tauriWindow.setSize(new PhysicalSize(next.width, next.height));
-    await tauriWindow.show();
-    // Showing a window rewrites its style, which drops the tool window style that
-    // Zebar gave it to keep it off the taskbar, and Windows gives it a button there.
-    // This is Zebar's own command, which its client doesn't export.
-    await invoke("set_skip_taskbar", { skip: true }).catch((error: unknown) => {
-      console.error("Error keeping the flyout off the taskbar:", error);
-    });
+    await showWindow();
     shownAt = performance.now();
     request = next;
   };

@@ -22,6 +22,7 @@
   /**
    * Interface types a VPN connects through: WireGuard and Wintun adapters are
    * proprietary virtual ones, and the VPN built into Windows uses PPP.
+   * Dial-up and PPPoE connections do too, and nothing tells them apart.
    */
   const vpnTypes = new Set<InterfaceType>([
     "tunnel",

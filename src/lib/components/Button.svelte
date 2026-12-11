@@ -8,6 +8,7 @@
     callback?: () => void;
     /** The one button that a group of them is mainly there for. */
     main?: boolean;
+    disabled?: boolean;
     class?: ClassValue;
   };
   let {
@@ -15,12 +16,14 @@
     label,
     callback,
     main = false,
+    disabled = false,
     class: className
   }: Props = $props();
 </script>
 
 <button
   class={["button", main && "main", className]}
+  {disabled}
   onclick={callback}
   aria-label={label}
 >
@@ -44,6 +47,7 @@
     font-weight: 600;
     transition:
       background-color var(--transition-duration) var(--spring-out),
+      opacity var(--transition-duration) var(--spring-out),
       scale var(--time-soft) var(--spring-soft);
   }
 
@@ -53,6 +57,13 @@
 
   .button:active {
     scale: 0.95;
+  }
+
+  .button:disabled {
+    background: var(--surface-2);
+    cursor: default;
+    opacity: 0.45;
+    scale: none;
   }
 
   .button.main {

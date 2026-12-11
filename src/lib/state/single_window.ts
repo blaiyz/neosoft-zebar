@@ -1,3 +1,4 @@
+import { invoke } from "@tauri-apps/api/core";
 import { currentWidget } from "zebar";
 import type { RemoteState } from "./remote_state.svelte.ts";
 
@@ -8,6 +9,20 @@ import type { RemoteState } from "./remote_state.svelte.ts";
 export async function isLockHeld(lock: string) {
   const { held = [] } = await navigator.locks.query();
   return held.some(({ name }) => name === lock);
+}
+
+/**
+ * Shows this window if it's hidden, and gives it focus, as long as the last press was on
+ * one of the pack's windows. It does nothing to a window that's already showing.
+ */
+export async function showWindow() {
+  await currentWidget().tauriWindow.show();
+  // Showing a window rewrites its style, which drops the tool window style that Zebar
+  // gave it to keep it off the taskbar, and Windows gives it a button there. This is
+  // Zebar's own command, which its client doesn't export.
+  await invoke("set_skip_taskbar", { skip: true }).catch((error: unknown) => {
+    console.error("Error keeping the window off the taskbar:", error);
+  });
 }
 
 /**

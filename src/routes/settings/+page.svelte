@@ -7,7 +7,10 @@
   import TilingPage from "#lib/components/settings/TilingPage.svelte";
   import TitleBar from "#lib/components/settings/TitleBar.svelte";
   import { skipConfigFades } from "#lib/state/config.svelte.ts";
-  import { runSettingsWindow } from "#lib/state/settings_window.svelte.ts";
+  import {
+    runSettingsWindow,
+    type SettingsPage
+  } from "#lib/state/settings_window.svelte.ts";
   import FileJson from "@lucide/svelte/icons/file-json";
   import LayoutGrid from "@lucide/svelte/icons/layout-grid";
   import Palette from "@lucide/svelte/icons/palette";
@@ -18,32 +21,48 @@
 
   const pages = [
     {
+      id: "appearance",
       label: "Appearance",
       icon: Palette,
       page: AppearancePage,
       tone: "--accent"
     },
     {
+      id: "sections",
       label: "Sections",
       icon: LayoutGrid,
       page: SectionsPage,
       tone: "--ws-2"
     },
-    { label: "Layout", icon: PanelTop, page: LayoutPage, tone: "--ws-3" },
     {
+      id: "layout",
+      label: "Layout",
+      icon: PanelTop,
+      page: LayoutPage,
+      tone: "--ws-3"
+    },
+    {
+      id: "tiling",
       label: "Tiling",
       icon: PanelsTopLeft,
       page: TilingPage,
       tone: "--ws-1"
     },
     {
+      id: "behavior",
       label: "Behavior",
       icon: SlidersHorizontal,
       page: BehaviorPage,
       tone: "--ws-4"
     },
-    { label: "Config", icon: FileJson, page: ConfigPage, tone: "--ws-5" }
-  ];
+    {
+      id: "config",
+      label: "Config",
+      icon: FileJson,
+      page: ConfigPage,
+      tone: "--ws-5"
+    }
+  ] satisfies ({ id: SettingsPage } & Record<string, unknown>)[];
 
   /** None until the window knows which page it was opened on. */
   let current = $state.raw<(typeof pages)[number]>();
@@ -52,8 +71,7 @@
   skipConfigFades();
   onMount(() =>
     runSettingsWindow((page) => {
-      current =
-        pages.find(({ label }) => label.toLowerCase() === page) ?? pages[0];
+      current = pages.find(({ id }) => id === page) ?? pages[0];
     })
   );
 </script>
@@ -63,7 +81,7 @@
   style:--tone={current && `var(${current.tone})`}
 >
   <TitleBar>
-    {#each pages as item (item.label)}
+    {#each pages as item (item.id)}
       {@const Icon = item.icon}
       <button
         class={["page-button", item === current && "on"]}

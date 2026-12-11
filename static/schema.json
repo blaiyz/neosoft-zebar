@@ -602,7 +602,7 @@
       "properties": {
         "layout": {
           "default": "dwindle",
-          "description": "The layout to use on all workspaces, unless `workspaces` or `monitors` sets a different one.\n\n`dwindle`- Each window splits the space that's left, towards the bottom right corner.\n\n`spiral`- Like dwindle, but the windows go around in a spiral.\n\n`master`- One big master window on one side, and the rest stacked next to it.\n\n`center`- The master window in the middle, with the rest on both of its sides.\n\n`columns`- All windows side by side.\n\n`rows`- All windows on top of each other.\n\n`grid`- Rows with the same number of windows.\n\n`smart`- New windows split the focused window, based on its aspect ratio.",
+          "description": "The layout to use on all workspaces, unless `workspaces` or `monitors` sets a different one.\n\n`dwindle`- Each window splits the space that's left, towards the bottom right corner.\n\n`spiral`- Like dwindle, but the windows go around in a spiral.\n\n`master`- One big master window on one side, and the rest stacked next to it.\n\n`center`- The master window in the middle, with the rest on both of its sides.\n\n`columns`- All windows side by side.\n\n`rows`- All windows on top of each other.\n\n`grid`- Even rows, with whatever's left over in the last one.\n\n`smart`- New windows split the focused window, based on its aspect ratio.",
           "type": "string",
           "enum": [
             "dwindle",
@@ -695,7 +695,7 @@
           }
         },
         "monitors": {
-          "description": "Layouts for specific monitors. `vertical` is for all monitors that are taller than they are wide, `ultrawide` is for monitors that are at least twice as wide as they are tall, and a number is for a single monitor, counted from the left. For example `{ \"vertical\": \"rows\", \"2\": \"grid\" }`. If a workspace has its own layout, that one is used instead.",
+          "description": "Layouts for specific monitors. `vertical` is for all monitors that are taller than they are wide, `ultrawide` is for monitors that are at least twice as wide as they are tall, and a number is for a single monitor, counted from the left. For example `{ \"vertical\": \"rows\", \"2\": \"grid\" }`. If a monitor has a layout for both its number and its shape, the one for its number is used. If a workspace has its own layout, that one is used instead.",
           "type": "object",
           "propertyNames": {
             "type": "string",

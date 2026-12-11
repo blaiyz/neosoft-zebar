@@ -1,3 +1,4 @@
+import type * as z from "zod";
 import { configSchema, defaultConfig, type Config } from "./config_schema.ts";
 
 /**
@@ -50,6 +51,25 @@ function removeKey(document: ConfigDocument, path: PropertyKey[]) {
   }
 }
 
+type Issue = { path: PropertyKey[]; message: string };
+
+/**
+ * What's wrong with a value. For one that can take several forms, that's what it would
+ * take to have the form it comes closest to: one it only has some keys wrong for, or else
+ * the first.
+ */
+function causesOf(issue: z.core.$ZodIssue): Issue[] {
+  const forms = issue.code === "invalid_union" ? issue.errors : [];
+  const closest =
+    forms.find((causes) => causes.every(({ path }) => path.length > 0)) ??
+    forms[0];
+  if (!closest?.length) return [issue];
+  return closest.flatMap(causesOf).map(({ path, message }) => ({
+    path: [...issue.path, ...path],
+    message
+  }));
+}
+
 /**
  * Validates a document, dropping only the keys that fail. A stored document can't
  * be fixed by hand, so one bad value must not cost the user everything else.
@@ -63,7 +83,7 @@ export function parseDocument(input: ConfigDocument): ParsedDocument {
     const result = configSchema.safeParse(document);
     if (result.success) return { config: result.data, document, issues };
 
-    for (const { path, message } of result.error.issues) {
+    for (const { path, message } of result.error.issues.flatMap(causesOf)) {
       issues.push(`${path.join(".")}: ${message}`);
       removeKey(document, path);
     }

@@ -1,8 +1,8 @@
 /**
  * A model of how GlazeWM arranges the tiling windows of a workspace, which predicts
  * what its commands do. It follows `packages/wm/src/commands/container/` and
- * `commands/window/move_window_in_direction.rs` in GlazeWM's source, down to the
- * order windows were focused in, since that decides where a moved window lands.
+ * `commands/window/move_window_in_direction.rs` in the source of GlazeWM v3.10.0, down
+ * to the order windows were focused in, since that decides where a moved window lands.
  */
 import {
   ContainerType,
@@ -221,7 +221,7 @@ export class Tree {
   /** The commands that have been run on it, in order. */
   readonly commands: Command[] = [];
   readonly root: Split;
-  /** Whether its focused window is the one with focus out of all of them. */
+  /** Whether its focused window has focus out of all of them, and should keep it. */
   readonly hasFocus: boolean;
 
   constructor(root: Split, hasFocus = false) {
@@ -229,8 +229,11 @@ export class Tree {
     this.hasFocus = hasFocus;
   }
 
-  /** The tiling windows of a workspace. The others don't take part in its layout. */
-  static from(workspace: Workspace) {
+  /**
+   * The tiling windows of a workspace. The others don't take part in its layout. Without
+   * `mayFocus`, it leaves focus wherever it goes.
+   */
+  static from(workspace: Workspace, mayFocus = true) {
     const read = (
       source: Workspace | (typeof workspace.children)[number],
       parent: Split | null
@@ -267,7 +270,10 @@ export class Tree {
       container.type === ContainerType.WINDOW
         ? container.hasFocus && container.state.type === WindowType.TILING
         : container.children.some(isFocused);
-    return new Tree(read(workspace, null) as Split, isFocused(workspace));
+    return new Tree(
+      read(workspace, null) as Split,
+      mayFocus && isFocused(workspace)
+    );
   }
 
   /** A copy that commands can be tried on, with none run on it yet. */

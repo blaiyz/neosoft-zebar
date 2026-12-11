@@ -6,6 +6,8 @@ import { mergeDocuments } from "#lib/config_document.ts";
 import { config, updateConfig } from "#lib/state/config.svelte.ts";
 import {
   exceptionFor,
+  isFixed,
+  layoutKey,
   withException,
   type Exception,
   type Layout,
@@ -62,19 +64,25 @@ const save = ({ name }: Place, exception: Exception | undefined) =>
 /** Goes back to the layout of the workspace's monitor, or the default one. */
 export const useDefaultLayout = (place: Place) => save(place, undefined);
 
+/** Everything that makes a difference with a layout, to compare with another one. */
+function effectOf(exception: Exception | undefined) {
+  const { layout, options } = withException(config.tiling, exception);
+  const { newWindows, forceLayout } = options;
+  return JSON.stringify([
+    layoutKey(layout, options),
+    isFixed(layout) && [newWindows, forceLayout]
+  ]);
+}
+
 /**
  * Changes a workspace's own settings. It starts from its monitor's when it has none, as
  * it would lose them otherwise, and has none again once they make no difference.
  */
 export function changeLayout(place: Place, changes: Exception) {
-  const { tiling } = config;
   const inherited = inheritedBy(place);
-  const own = tiling.workspaces[place.name] ?? inherited ?? {};
+  const own = config.tiling.workspaces[place.name] ?? inherited ?? {};
   const next: Exception = mergeDocuments($state.snapshot(own), changes);
-  const isDefault =
-    JSON.stringify(withException(tiling, next)) ===
-    JSON.stringify(withException(tiling, inherited));
-  save(place, isDefault ? undefined : next);
+  save(place, effectOf(next) === effectOf(inherited) ? undefined : next);
 }
 
 /** Picking the layout it already has puts back windows that were moved. */

@@ -3,21 +3,33 @@
  * monitors have a bar of their own, which does the same for theirs.
  */
 import { config, configStatus } from "#lib/state/config.svelte.ts";
+import { openFlyout } from "#lib/state/flyouts.svelte.ts";
 import { providers } from "#lib/state/providers.svelte.ts";
+import {
+  settingsFocus,
+  settingsWindow
+} from "#lib/state/settings_window.svelte.ts";
 import { onReset } from "#lib/state/tiling.svelte.ts";
 import { exceptionFor, withException } from "#lib/tiling/layouts.ts";
 import type { Command } from "#lib/tiling/tree.ts";
 import {
+  forgetAttempt,
+  hasDrag,
   tileWorkspace,
   withoutChanges,
   type Memory
 } from "#lib/tiling/workspace.ts";
+import { getWindows } from "#lib/utils/glaze_wm_utils.ts";
 import { WmClient, WmEventType, type Monitor, type WmEvent } from "glazewm";
 
-/** After these, the windows aren't the ones that the next commands were made for. */
+/**
+ * After these, the next commands may be for windows that have changed, or take focus from
+ * where it went. Moving and resizing windows doesn't cause any of them.
+ */
 const INTERRUPTIONS: readonly WmEventType[] = [
   WmEventType.WINDOW_MANAGED,
-  WmEventType.WINDOW_UNMANAGED
+  WmEventType.WINDOW_UNMANAGED,
+  WmEventType.FOCUS_CHANGED
 ];
 
 /**
@@ -29,6 +41,17 @@ const IGNORED: readonly WmEventType[] = [
   WmEventType.BINDING_MODES_CHANGED,
   WmEventType.TILING_DIRECTION_CHANGED
 ];
+
+/**
+ * Whether a window of the pack has focus that would lose it to one that GlazeWM focuses.
+ * The flyout would close, and the settings would end up behind it. GlazeWM hears which
+ * window has focus once they're gone. A flyout closes without focus, so an open one has it.
+ */
+const isPackInFront = () =>
+  openFlyout.value !== null || (settingsWindow.value && settingsFocus.value);
+
+/** How long to wait for a drag to end before looking again, in milliseconds. */
+const DRAG_WAIT = 500;
 
 let latest = $state.raw<Monitor[] | null>(null);
 
@@ -45,32 +68,39 @@ export const latestMonitors = () => latest;
 class Autotiler {
   private readonly client = new WmClient();
   private memories = new Map<string, Memory>();
-  private isSubscribed = false;
+  /** Whether it has been connected, as nothing can be sent before that. */
+  private hasStarted = false;
   private isStopped = false;
   private isPaused = false;
   private isRunning = false;
   /** Whether something changed since the windows were last looked at. */
   private isWaiting = false;
   private isInterrupted = false;
+  /** The window that had focus when the commands were made, until focus moves on. */
+  private focused: string | undefined;
+  private dragTimer: ReturnType<typeof setTimeout> | undefined;
 
   constructor() {
     // The client only tells one of those waiting for it that it has connected, and it
     // waits itself, so anything sent before that could wait forever.
     this.client.onConnect(() => {
-      this.start().catch(this.report);
+      if (!this.isStopped) this.start().catch(this.report);
+      // Closing the connection doesn't call off a reconnect that was already due.
+      else this.client.closeConnection().catch(() => {});
     });
   }
 
   stop() {
     this.isStopped = true;
+    clearTimeout(this.dragTimer);
     latest = null;
     this.client.closeConnection().catch(() => {});
   }
 
-  /** Looks at the windows again, now or once it's done with the last time. */
+  /** Looks at the windows again, now or once it's connected and done with the last time. */
   update() {
     this.isWaiting = true;
-    if (!this.isRunning) void this.run();
+    if (this.hasStarted && !this.isRunning) void this.run();
   }
 
   /** Puts the windows of a workspace back, if it's on this monitor. */
@@ -82,8 +112,8 @@ class Autotiler {
   }
 
   private report = (error: unknown) => {
-    // A window that closes fails the commands for it, and closing the connection fails
-    // whatever was still going on.
+    // A window that closes fails the commands for it, and so does everything that's sent
+    // after closing the connection. What was sent before that never gets an answer.
     if (!this.isStopped && !this.isInterrupted) {
       console.error("Auto tiling failed:", error);
     }
@@ -91,8 +121,8 @@ class Autotiler {
 
   /** Runs on every connection. The client keeps its subscriptions when it reconnects. */
   private async start() {
-    if (!this.isSubscribed) {
-      this.isSubscribed = true;
+    if (!this.hasStarted) {
+      this.hasStarted = true;
       await this.client.subscribe(WmEventType.ALL, (event) => {
         this.onEvent(event);
       });
@@ -106,7 +136,15 @@ class Autotiler {
     if (event.eventType === WmEventType.PAUSE_CHANGED) {
       this.isPaused = event.isPaused;
     }
-    if (INTERRUPTIONS.includes(event.eventType)) this.isInterrupted = true;
+    const isExpected =
+      event.eventType === WmEventType.FOCUS_CHANGED &&
+      event.focusedContainer.id === this.focused;
+    if (INTERRUPTIONS.includes(event.eventType) && !isExpected) {
+      this.isInterrupted = true;
+      if (event.eventType === WmEventType.FOCUS_CHANGED) {
+        this.focused = undefined;
+      }
+    }
     this.update();
   }
 
@@ -131,13 +169,17 @@ class Autotiler {
   }
 
   private async tile() {
-    const currentId = providers.glazewm?.currentMonitor.id;
     const { monitors } = await this.client.queryMonitors();
     if (this.isStopped) return;
     latest = monitors;
     if (this.isPaused) return;
 
     this.isInterrupted = false;
+    this.focused = monitors
+      .flatMap(({ children }) => children)
+      .flatMap(getWindows)
+      .find(({ hasFocus }) => hasFocus)?.id;
+    const currentId = providers.glazewm?.currentMonitor.id;
     const index = monitors.findIndex(({ id }) => id === currentId);
     const monitor = monitors[index];
     if (!monitor) return;
@@ -146,6 +188,7 @@ class Autotiler {
     // eslint-disable-next-line svelte/prefer-svelte-reactivity
     const memories = new Map<string, Memory>();
     const commands: Command[] = [];
+    const arranged: Memory[] = [];
     for (const workspace of monitor.children) {
       const { layout, options } = withException(
         config.tiling,
@@ -158,18 +201,40 @@ class Autotiler {
       if (layout === "off") continue;
 
       const previous = this.memories.get(workspace.id);
-      const result = tileWorkspace(workspace, layout, options, previous);
+      const result = tileWorkspace(
+        workspace,
+        layout,
+        options,
+        previous,
+        !isPackInFront()
+      );
       const memory = result?.memory ?? previous;
       if (memory) memories.set(workspace.id, memory);
       if (!result) continue;
       commands.push(...result.commands);
       // Moving a window that isn't focused has no event, so it looks again by itself.
-      if (result.arranged) this.isWaiting = true;
+      if (result.arranged) {
+        this.isWaiting = true;
+        arranged.push(result.memory);
+      }
     }
     this.memories = memories;
 
+    // Letting go of a window that was resized has no event.
+    clearTimeout(this.dragTimer);
+    if (monitor.children.some(hasDrag)) {
+      this.dragTimer = setTimeout(() => {
+        this.update();
+      }, DRAG_WAIT);
+    }
+
     for (const { id, text } of commands) {
-      if (this.isInterrupted || this.isStopped) return;
+      // The move before it may have taken focus, which has to be given back even then.
+      const givesBack = text.startsWith("focus") && id === this.focused;
+      if (this.isStopped || (this.isInterrupted && !givesBack)) {
+        arranged.forEach(forgetAttempt);
+        return;
+      }
       await this.client.runCommand(text, id);
     }
   }
@@ -181,6 +246,8 @@ export function initAutotiler() {
   const isOn = $derived(
     configStatus.loaded && config.autoTiling && providers.glazewm !== null
   );
+  // A monitor that was disconnected comes back with another id.
+  const monitorId = $derived(providers.glazewm?.currentMonitor.id);
 
   $effect(() => {
     // The mock only shows the bar, and this would reach the real GlazeWM.
@@ -199,8 +266,8 @@ export function initAutotiler() {
   });
 
   $effect(() => {
-    // Any change to the settings can change where windows belong.
-    JSON.stringify(config.tiling);
+    // Any change to these can change where windows belong.
+    JSON.stringify([config.tiling, monitorId]);
     autotiler?.update();
   });
 }

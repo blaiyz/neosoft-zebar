@@ -76,6 +76,48 @@ export function boxesOf<T>(
   });
 }
 
+/** The names of the settings that decide where a layout puts its windows. */
+export function settingsOf(
+  layout: Layout | "off",
+  { splitByRatio }: Options
+): {
+  splitting: ("splitByRatio" | "minAspectRatio")[];
+  master: (keyof Options["master"])[];
+} {
+  switch (layout) {
+    case "dwindle":
+    case "spiral":
+      return {
+        splitting: splitByRatio
+          ? ["splitByRatio", "minAspectRatio"]
+          : ["splitByRatio"],
+        master: []
+      };
+    case "master":
+      return { splitting: [], master: ["side", "size", "count"] };
+    case "center":
+      return { splitting: [], master: ["size", "count"] };
+    case "smart":
+      return { splitting: ["minAspectRatio"], master: [] };
+    default:
+      return { splitting: [], master: [] };
+  }
+}
+
+/** A layout with the settings it goes by, as text to compare with another one. */
+export function layoutKey(layout: Layout | "off", options: Options) {
+  const { splitting, master } = settingsOf(layout, options);
+  return JSON.stringify([
+    layout,
+    splitting.map((name) => options[name]),
+    master.map((name) => options.master[name])
+  ]);
+}
+
+/** Whether a layout arranges windows, instead of splitting the focused one or nothing. */
+export const isFixed = (layout: Layout | "off"): layout is FixedLayout =>
+  layout !== "smart" && layout !== "off";
+
 const isWide = ({ width, height }: Size) => width >= height;
 
 /** The direction to split an area in, going by its shape. */

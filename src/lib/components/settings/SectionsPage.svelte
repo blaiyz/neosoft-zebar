@@ -42,7 +42,7 @@
       ["ws-3", "Workspace 3"],
       ["ws-4", "Workspace 4"],
       ["ws-5", "Workspace 5"],
-      ["tiling-direction", "Tiling direction"],
+      ["tiling-direction", "Layout and tiling direction"],
       ["paused", "Paused"]
     ],
     cpu: [

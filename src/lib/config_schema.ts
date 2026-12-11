@@ -523,7 +523,7 @@ const tiling = z
           "`center`- The master window in the middle, with the rest on both of its sides.",
           "`columns`- All windows side by side.",
           "`rows`- All windows on top of each other.",
-          "`grid`- Rows with the same number of windows.",
+          "`grid`- Even rows, with whatever's left over in the last one.",
           "`smart`- New windows split the focused window, based on its aspect ratio."
         ].join("\n\n")
       ),
@@ -545,7 +545,7 @@ const tiling = z
       )
       .default({})
       .describe(
-        'Layouts for specific monitors. `vertical` is for all monitors that are taller than they are wide, `ultrawide` is for monitors that are at least twice as wide as they are tall, and a number is for a single monitor, counted from the left. For example `{ "vertical": "rows", "2": "grid" }`. If a workspace has its own layout, that one is used instead.'
+        'Layouts for specific monitors. `vertical` is for all monitors that are taller than they are wide, `ultrawide` is for monitors that are at least twice as wide as they are tall, and a number is for a single monitor, counted from the left. For example `{ "vertical": "rows", "2": "grid" }`. If a monitor has a layout for both its number and its shape, the one for its number is used. If a workspace has its own layout, that one is used instead.'
       ),
     splitByRatio: splitByRatio
       .default(true)

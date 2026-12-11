@@ -117,7 +117,7 @@ Open `config.json` in VS Code, or any editor that supports JSON Schema, to see a
 | Centered master       | `center`        | One big window in the middle, and the rest on both of its sides    |
 | Columns               | `columns`       | All windows side by side                                           |
 | Rows                  | `rows`          | All windows on top of each other                                   |
-| Grid                  | `grid`          | Rows with the same number of windows                               |
+| Grid                  | `grid`          | Even rows, with whatever's left over in the last one               |
 | Smart split           | `smart`         | New windows split the focused window, based on its aspect ratio    |
 
 While it's on, a small map of your windows shows next to the workspaces:
@@ -128,7 +128,7 @@ While it's on, a small map of your windows shows next to the workspaces:
 
 To hide it, set `workspaces.showLayout` to `false`.
 
-`tiling.workspaces` and `tiling.monitors` set a different layout for specific workspaces and monitors, or turn auto tiling off there. Monitors are numbered from the left, and `vertical` and `ultrawide` are for all monitors with that shape:
+`tiling.workspaces` and `tiling.monitors` set a different layout for specific workspaces and monitors, or turn auto tiling off there. Monitors are numbered from the left, and `vertical` and `ultrawide` are for all monitors with that shape. A workspace's own layout comes first, then the one for its monitor's number, then the one for its shape:
 
 ```jsonc
 {
@@ -146,7 +146,7 @@ To hide it, set `workspaces.showLayout` to `false`.
 
 Each of them can have its own `splitByRatio`, `minAspectRatio`, `master`, `newWindows` and `forceLayout` settings, like workspace 4 here. Anything it leaves out uses the settings in `tiling`.
 
-If you move a window yourself and it no longer fits the layout, the windows on that workspace stay how you left them until you change the layout or reset them. To always keep the layout instead, turn on `tiling.forceLayout`. Windows you move then go back to their place.
+If you move a window yourself and it no longer fits the layout, the windows on that workspace stay how you left them until you change the layout, reset them or restart the bar. To always keep the layout instead, turn on `tiling.forceLayout`. Windows you move then go back to their place.
 
 **Performance:** the bar is always on screen, so it pays to keep it light. These settings are on the Behavior page of the settings window:
 
@@ -174,9 +174,10 @@ Clicking a section opens a popup beside it, which closes when you click anywhere
 | Network                      | Addresses, link speed, totals and a graph of recent traffic                |
 | CPU, memory, disk or battery | Recent usage, disks, battery health and uptime                             |
 | Media title                  | Every player, with its artist, album, progress and controls                |
+| Layout map                   | Layouts for the current workspace, while auto tiling is on                 |
 | Power                        | Lock, sleep, sign out, restart and shut down, which all ask you to confirm |
 
-Restart and shut down wait a minute before they happen (`power.delay`), and you can cancel them from the Power flyout. Scrolling over the volume icon changes the volume, over the workspaces switches workspace, and over the media section switches player.
+Restart and shut down wait a minute before they happen (`power.delay`), and you can cancel them from the Power flyout. Scrolling over the volume icon changes the volume, over the workspaces switches workspace, over the layout map switches layout, and over the media section switches player.
 
 ### System tray (experimental)
 
@@ -187,7 +188,7 @@ Restart and shut down wait a minute before they happen (`power.delay`), and you 
 
 ### Upgrading from 1.x
 
-Your old `config.json` still works: put it back, reload, and it's converted. Sections you had turned on become `"auto"`, and anything you turned off stays off.
+Your old `config.json` still works: put it back, reload, and it's converted. Sections you had turned on become `"auto"`, and anything you turned off stays off. Auto tiling is the exception: it arranges windows into layouts now, so it's off until you turn it on.
 
 `config.css` is no longer read, but its contents still work: rename it to `custom.css` (see [Custom CSS](#custom-css)). Keep only the lines you changed, because anything set there overrides the settings. A color set there stays the same in every theme, and `--font-family`, `--font-size`, `--radius` and the taskbar integration sizes override `theme.fontFamily`, `theme.fontSize`, `theme.radius` and `taskbarIntegration`. The Montserrat font from the 1.x template is no longer included.
 

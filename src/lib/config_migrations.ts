@@ -8,7 +8,6 @@ const V1_MOVES: Record<string, string> = {
   attachSides: "bar.attachSides",
   backgroundEffect: "bar.backgroundEffect",
   transitionDuration: "bar.transitionDuration",
-  enableAutoTiling: "autoTiling",
   use24hClock: "clock.use24h",
   showSeconds: "clock.showSeconds"
 };
@@ -16,9 +15,10 @@ const V1_MOVES: Record<string, string> = {
 /**
  * Keys that were `true` by default. Every v1 file repeated them, so `true` only
  * means the user left them alone, and moving it across would pin them and hide the
- * new `auto` default. Any other value is a choice, and is kept.
+ * default they have now. Any other value is a choice, and is kept.
  */
-const V1_SHOWN_BY_DEFAULT: Record<string, string> = {
+const V1_ON_BY_DEFAULT: Record<string, string> = {
+  enableAutoTiling: "autoTiling",
   showShutdownButton: "sections.power",
   showHeartButton: "sections.heart",
   showCpuSection: "sections.cpu",
@@ -29,7 +29,7 @@ const V1_SHOWN_BY_DEFAULT: Record<string, string> = {
 };
 
 /** The same for options that were `false` by default. */
-const V1_HIDDEN_BY_DEFAULT: Record<string, string> = {
+const V1_OFF_BY_DEFAULT: Record<string, string> = {
   useThinnerWorkspaceButtons: "workspaces.thinButtons",
   showFullDateByDefault: "clock.fullDate"
 };
@@ -47,11 +47,11 @@ function fromV1(document: ConfigDocument): ConfigDocument {
   for (const [key, path] of Object.entries(V1_MOVES)) {
     if (key in migrated) setPath(migrated, path, take(key));
   }
-  for (const [key, path] of Object.entries(V1_SHOWN_BY_DEFAULT)) {
+  for (const [key, path] of Object.entries(V1_ON_BY_DEFAULT)) {
     const value = take(key);
     if (value !== undefined && value !== true) setPath(migrated, path, value);
   }
-  for (const [key, path] of Object.entries(V1_HIDDEN_BY_DEFAULT)) {
+  for (const [key, path] of Object.entries(V1_OFF_BY_DEFAULT)) {
     const value = take(key);
     if (value !== undefined && value !== false) setPath(migrated, path, value);
   }

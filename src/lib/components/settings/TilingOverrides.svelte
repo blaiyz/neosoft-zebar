@@ -14,6 +14,7 @@
   import SlidersHorizontal from "@lucide/svelte/icons/sliders-horizontal";
   import X from "@lucide/svelte/icons/x";
   import Button from "../Button.svelte";
+  import Drawer from "../Drawer.svelte";
   import TilingPreview from "../TilingPreview.svelte";
   import Select from "./Select.svelte";
   import SettingField from "./SettingField.svelte";
@@ -41,7 +42,7 @@
 
   const WIDE = { width: 1920, height: 1080 };
   const shapes: Partial<Record<Kind, Size>> = {
-    vertical: { width: 1080, height: 1920 },
+    vertical: { width: 1200, height: 1920 },
     ultrawide: { width: 2560, height: 1080 }
   };
 
@@ -157,7 +158,7 @@
     config.tiling,
     choice === "default" ? {} : { layout: choice }
   )}
-  <span class="icon">
+  <span class={["icon", area.width < area.height && "tall"]}>
     {#if layout !== "off"}<TilingPreview {layout} {options} {area} />{/if}
   </span>
 {/snippet}
@@ -225,25 +226,23 @@
           <X />
         </button>
       </div>
-      <div class={["drawer", isOpen && "open"]} inert={!isOpen}>
-        <div class="overflow-hidden">
-          <div class="pt-1">
-            {#each parts as part (part)}
-              {#each fields[part] as field (field.path)}
-                {@const own = read(exception, part, field)}
-                <SettingField
-                  {field}
-                  current={read(options, part, field)}
-                  save={(value) => change(place, exception, part, field, value)}
-                  reset={own === undefined
-                    ? undefined
-                    : () => change(place, exception, part, field, undefined)}
-                />
-              {/each}
+      <Drawer {isOpen}>
+        <div class="pt-1">
+          {#each parts as part (part)}
+            {#each fields[part] as field (field.path)}
+              {@const own = read(exception, part, field)}
+              <SettingField
+                {field}
+                current={read(options, part, field)}
+                save={(value) => change(place, exception, part, field, value)}
+                reset={own === undefined
+                  ? undefined
+                  : () => change(place, exception, part, field, undefined)}
+              />
             {/each}
-          </div>
+          {/each}
         </div>
-      </div>
+      </Drawer>
     </div>
   {/each}
   {#if problem}
@@ -271,9 +270,11 @@
   .thumb {
     display: grid;
     width: 4.2rem;
-    height: 2.4rem;
+    height: 2.5rem;
     flex: none;
     place-items: center;
+    --map-gap: 0.07rem;
+    --map-radius: 0.28rem;
   }
 
   .icon {
@@ -282,6 +283,12 @@
     height: 1.25rem;
     flex: none;
     place-items: center;
+    --map-gap: 0.05rem;
+    --map-radius: 0.17rem;
+  }
+
+  .icon.tall {
+    height: 1.9rem;
   }
 
   .name {
@@ -327,16 +334,5 @@
     color: var(--faint);
     cursor: default;
     scale: none;
-  }
-
-  /* A row of a grid can go between nothing and the height of what's in it. */
-  .drawer {
-    display: grid;
-    grid-template-rows: 0fr;
-    transition: grid-template-rows var(--time-soft) var(--spring-out);
-  }
-
-  .drawer.open {
-    grid-template-rows: 1fr;
   }
 </style>
