@@ -48,6 +48,12 @@ export const flyoutViews = {
     providers: ["battery", "cpu", "disk", "host", "memory"],
     load: () => import("#lib/components/flyouts/System.svelte")
   },
+  tiling: {
+    width: 22,
+    height: 27,
+    providers: [],
+    load: () => import("#lib/components/flyouts/Tiling.svelte")
+  },
   tray: {
     width: 20,
     height: 22,

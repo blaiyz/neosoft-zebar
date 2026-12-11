@@ -262,6 +262,12 @@ const workspaces = z
       .boolean()
       .default(true)
       .describe("Whether clicking a window's icon focuses that window."),
+    showLayout: z
+      .boolean()
+      .default(true)
+      .describe(
+        "Whether a small map of the current workspace's windows shows beside the workspaces while auto tiling is on. Click it to change the layout, scroll over it to switch to the next one, or shift+click it to put back windows you moved."
+      ),
     showPaused: z
       .boolean()
       .default(true)
@@ -473,7 +479,9 @@ const layoutOrOff = z.enum([...tilingLayouts, "off"]);
 const splitByRatio = z.boolean();
 const minAspectRatio = z.number().min(0.1).max(10).multipleOf(0.1);
 const masterSide = z.enum(["auto", "left", "right", "top", "bottom"]);
-const masterSize = z.int().min(10).max(90);
+/** The smallest and biggest share of the screen for the master window, in percent. */
+export const masterSizes = { min: 10, max: 90 };
+const masterSize = z.int().min(masterSizes.min).max(masterSizes.max);
 const masterCount = z.int().min(1).max(5);
 const newWindows = z.enum(["last", "focused", "first"]);
 const forceLayout = z.boolean();

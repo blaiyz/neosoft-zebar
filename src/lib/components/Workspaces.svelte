@@ -5,6 +5,7 @@
   import { partTarget, remToPx, trackPart } from "#lib/state/layout.svelte.ts";
   import { providers } from "#lib/state/providers.svelte.ts";
   import { getWindows } from "#lib/utils/glaze_wm_utils.ts";
+  import { scrollSteps } from "#lib/utils/scroll.ts";
   import ArrowRightLeft from "@lucide/svelte/icons/arrow-right-left";
   import MousePointer2Off from "@lucide/svelte/icons/mouse-pointer-2-off";
   import Pause from "@lucide/svelte/icons/pause";
@@ -22,6 +23,7 @@
     type Workspace
   } from "glazewm";
   import AnimatedList from "./AnimatedList.svelte";
+  import LayoutButton from "./LayoutButton.svelte";
   import Reveal from "./Reveal.svelte";
   import WorkspaceRow from "./WorkspaceRow.svelte";
 
@@ -29,8 +31,6 @@
   const ICON_SLOTS = 4;
   /** The width of the `+N`, in rem. */
   const MORE_WIDTH = 1.75;
-  /** How far to scroll for one workspace, which is one notch of a mouse wheel. */
-  const SCROLL_STEP = 100;
 
   let glazewm = $derived(providers.glazewm);
 
@@ -67,23 +67,19 @@
     )
   );
 
-  let scrolled = 0;
-
   /** Goes through this monitor's workspaces, and stops at either end. */
-  const onWheel = (event: WheelEvent) => {
-    if (!glazewm || !config.workspaces.scrollToSwitch) return;
-    event.preventDefault();
-
-    scrolled += event.deltaY;
-    if (Math.abs(scrolled) < SCROLL_STEP) return;
-    const step = Math.sign(scrolled);
-    scrolled = 0;
-
+  const switchWorkspace = scrollSteps((step) => {
     const current = workspaces.findIndex(({ isDisplayed }) => isDisplayed);
     const next = workspaces[current + step];
     if (current >= 0 && next) {
-      void glazewm.runCommand(`focus --workspace ${next.name}`);
+      void glazewm?.runCommand(`focus --workspace ${next.name}`);
     }
+  });
+
+  const onWheel = (event: WheelEvent) => {
+    if (!config.workspaces.scrollToSwitch) return;
+    event.preventDefault();
+    switchWorkspace(event);
   };
 
   /** Those with an icon, which is none of them if icons are off. */
@@ -191,20 +187,26 @@
         }}
       />
     </div>
-    <button
-      aria-label="tiling-direction"
-      class="mx-1 flex items-center justify-center text-zb-tiling-direction"
-      onclick={() => glazewm.runCommand("toggle-tiling-direction")}
-    >
-      <ArrowRightLeft
-        class={[
-          "transition",
-          glazewm?.tilingDirection === TilingDirection.VERTICAL
-            ? "rotate-90"
-            : "rotate-0"
-        ]}
-      />
-    </button>
+    <Reveal when={config.autoTiling && config.workspaces.showLayout}>
+      <LayoutButton />
+    </Reveal>
+    <!-- Auto tiling sets the direction by itself. -->
+    <Reveal when={!config.autoTiling}>
+      <button
+        aria-label="tiling-direction"
+        class="mx-1 flex items-center justify-center text-zb-tiling-direction"
+        onclick={() => void glazewm?.runCommand("toggle-tiling-direction")}
+      >
+        <ArrowRightLeft
+          class={[
+            "transition",
+            glazewm?.tilingDirection === TilingDirection.VERTICAL
+              ? "rotate-90"
+              : "rotate-0"
+          ]}
+        />
+      </button>
+    </Reveal>
     <Reveal when={toggleModes.clickThrough}>
       <MousePointer2Off class="mx-1 text-zb-click-through" />
     </Reveal>

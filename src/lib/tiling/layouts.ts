@@ -1,5 +1,5 @@
 import type { Config } from "#lib/config_schema.ts";
-import { otherAxis, type Axis } from "./tree.ts";
+import { isLeaf, otherAxis, type Axis, type TreeNode } from "./tree.ts";
 
 export type Tiling = Config["tiling"];
 export type Layout = Tiling["layout"];
@@ -36,6 +36,16 @@ type Request<T> = { windows: T[]; options: Options; area: Size };
 
 export const isSplit = <T>(plan: Plan<T>): plan is PlanSplit<T> =>
   typeof plan === "object" && plan !== null && "axis" in plan;
+
+/** Where the windows of a workspace are now, whatever its layout. */
+export const planOf = (node: TreeNode): Plan<string> =>
+  isLeaf(node)
+    ? node.id
+    : {
+        axis: node.axis,
+        children: node.children.map(planOf),
+        sizes: node.children.map(({ size }) => size)
+      };
 
 /** Where a window is, as shares of the whole workspace. */
 export type Box<T> = {
@@ -231,23 +241,21 @@ export const withException = (
 });
 
 /**
- * The layout a workspace uses, or `off`, and the options for it. Its own come first,
+ * What a workspace has instead of the default layout, if anything. Its own comes first,
  * then its monitor's by number, then by shape. Monitors are numbered from the left,
  * starting at 1.
  */
-export function layoutOf(
-  tiling: Tiling,
+export function exceptionFor(
+  { workspaces, monitors }: Tiling,
   workspace: string,
   monitor: Size & { number: number }
-) {
-  const { workspaces, monitors } = tiling;
+): Exception | undefined {
   const shape = Object.keys(monitorShapes).find(
     (name) => name in monitors && monitorShapes[name]?.(monitor)
   );
-  return withException(
-    tiling,
+  return (
     workspaces[workspace] ??
-      monitors[monitor.number] ??
-      (shape === undefined ? undefined : monitors[shape])
+    monitors[monitor.number] ??
+    (shape === undefined ? undefined : monitors[shape])
   );
 }

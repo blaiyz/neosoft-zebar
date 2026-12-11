@@ -120,6 +120,14 @@ Open `config.json` in VS Code, or any editor that supports JSON Schema, to see a
 | Grid                  | `grid`          | Rows with the same number of windows                               |
 | Smart split           | `smart`         | New windows split the focused window, based on its aspect ratio    |
 
+While it's on, a small map of your windows shows next to the workspaces:
+
+- Click it to change the layout of the current workspace.
+- Scroll over it to switch to the next layout.
+- Shift+click it to put back windows you moved or resized.
+
+To hide it, set `workspaces.showLayout` to `false`.
+
 `tiling.workspaces` and `tiling.monitors` set a different layout for specific workspaces and monitors, or turn auto tiling off there. Monitors are numbered from the left, and `vertical` and `ultrawide` are for all monitors with that shape:
 
 ```jsonc
@@ -138,7 +146,7 @@ Open `config.json` in VS Code, or any editor that supports JSON Schema, to see a
 
 Each of them can have its own `splitByRatio`, `minAspectRatio`, `master`, `newWindows` and `forceLayout` settings, like workspace 4 here. Anything it leaves out uses the settings in `tiling`.
 
-If you move a window yourself and it no longer fits the layout, the windows on that workspace stay how you left them until you change the layout. To always keep the layout instead, turn on `tiling.forceLayout`. Windows you move then go back to their place.
+If you move a window yourself and it no longer fits the layout, the windows on that workspace stay how you left them until you change the layout or reset them. To always keep the layout instead, turn on `tiling.forceLayout`. Windows you move then go back to their place.
 
 **Performance:** the bar is always on screen, so it pays to keep it light. These settings are on the Behavior page of the settings window:
 

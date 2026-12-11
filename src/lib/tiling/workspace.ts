@@ -51,6 +51,15 @@ export type Memory = {
   attempts: number;
 };
 
+/**
+ * The same windows in the same order, but as if their layout had just been picked, which
+ * puts back the ones that were moved or resized by hand.
+ */
+export const withoutChanges = (memory: Memory): Memory => ({
+  ...memory,
+  options: ""
+});
+
 type Result = {
   memory: Memory;
   commands: Command[];

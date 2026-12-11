@@ -421,11 +421,17 @@ async function showFlyout(view: FlyoutId, opener: Element) {
  * A press above or below it counts too, as long as it lands on nothing else that
  * takes presses, because the group around it pads it and the pointer is often at the
  * edge of the screen.
+ *
+ * With `onshift`, holding shift calls that instead.
  */
 export const opensFlyout =
-  (view: FlyoutId): Attachment<HTMLElement> =>
+  (view: FlyoutId, onshift?: () => void): Attachment<HTMLElement> =>
   (element) => {
-    const toggle = () => {
+    const press = ({ shiftKey }: MouseEvent) => {
+      if (shiftKey && onshift) {
+        onshift();
+        return;
+      }
       if (isOpenHere(view)) {
         closeFlyout();
         return;
@@ -439,11 +445,11 @@ export const opensFlyout =
       if (event.button !== 0) return;
       // A press anywhere else on the bar closes flyouts, which would include this one.
       event.stopPropagation();
-      toggle();
+      press(event);
     };
 
-    const onClick = ({ detail }: MouseEvent) => {
-      if (detail === 0) toggle();
+    const onClick = (event: MouseEvent) => {
+      if (event.detail === 0) press(event);
     };
 
     /** A collapsed section is still there, clipped, so it's asked what's showing. */
@@ -458,7 +464,7 @@ export const opensFlyout =
       if (!shown || !element.contains(shown)) return;
 
       event.stopPropagation();
-      toggle();
+      press(event);
     };
 
     element.addEventListener("pointerdown", onPointerDown);

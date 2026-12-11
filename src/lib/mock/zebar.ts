@@ -10,7 +10,7 @@
  */
 import zpack from "#static/zpack.json";
 import { mockIPC } from "@tauri-apps/api/mocks";
-import { ContainerType } from "glazewm";
+import { ContainerType, TilingDirection, WindowType } from "glazewm";
 
 const MONITOR = {
   name: "Mock monitor",
@@ -27,10 +27,29 @@ const windows = ["firefox", "code", "windowsterminal"].map(
     title: processName,
     processName,
     hasFocus: index === 0,
+    state: { type: WindowType.TILING },
+    tilingSize: 1,
     width: 1920,
     height: 1080
   })
 );
+
+/** One window on the left, and the others stacked next to it. */
+const stack = windows.slice(1).map((window, _, { length }) => ({
+  ...window,
+  tilingSize: 1 / length
+}));
+const tiled = [
+  ...windows.slice(0, 1).map((window) => ({ ...window, tilingSize: 0.5 })),
+  {
+    type: ContainerType.SPLIT,
+    id: "split",
+    tilingDirection: TilingDirection.VERTICAL,
+    tilingSize: 0.5,
+    childFocusOrder: stack.map(({ id }) => id),
+    children: stack
+  }
+];
 
 const state = {
   displayedWorkspace: "1",
@@ -81,6 +100,9 @@ function setDevice(deviceId: string | undefined, changes: object) {
 function buildOutputMap() {
   const workspaces = WORKSPACE_NAMES.map((name) => {
     const isDisplayed = name === state.displayedWorkspace;
+    // The last one stands for a kept-alive workspace, which can be empty.
+    const children =
+      name === "3" ? [] : name === "1" ? tiled : windows.slice(1, 2);
     return {
       type: ContainerType.WORKSPACE,
       id: `workspace-${name}`,
@@ -88,14 +110,17 @@ function buildOutputMap() {
       displayName: null,
       isDisplayed,
       hasFocus: isDisplayed,
-      // The last one stands for a kept-alive workspace, which can be empty.
-      children: isDisplayed ? windows : name === "3" ? [] : windows.slice(1, 2)
+      tilingDirection: TilingDirection.HORIZONTAL,
+      childFocusOrder: children.map(({ id }) => id),
+      children
     };
   });
   const monitor = {
     id: "monitor",
     x: 0,
     y: 0,
+    width: MONITOR.size.width,
+    height: MONITOR.size.height,
     hasFocus: true,
     children: workspaces
   };

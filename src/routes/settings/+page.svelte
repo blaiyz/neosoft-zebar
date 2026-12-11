@@ -45,16 +45,22 @@
     { label: "Config", icon: FileJson, page: ConfigPage, tone: "--ws-5" }
   ];
 
-  let current = $state.raw(pages[0]);
+  /** None until the window knows which page it was opened on. */
+  let current = $state.raw<(typeof pages)[number]>();
 
   // Its controls show their own changes, and a fade would cover them up.
   skipConfigFades();
-  onMount(runSettingsWindow);
+  onMount(() =>
+    runSettingsWindow((page) => {
+      current =
+        pages.find(({ label }) => label.toLowerCase() === page) ?? pages[0];
+    })
+  );
 </script>
 
 <div
   class="flex h-full flex-col overflow-hidden rounded-base bg-zb-base font-zb text-zb-size font-base text-zb-text"
-  style:--tone="var({current?.tone})"
+  style:--tone={current && `var(${current.tone})`}
 >
   <TitleBar>
     {#each pages as item (item.label)}

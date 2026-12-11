@@ -6,12 +6,10 @@
   import { chooseSession, shownSession } from "#lib/state/media.svelte.ts";
   import { playhead } from "#lib/state/playhead.svelte.ts";
   import { providers } from "#lib/state/providers.svelte.ts";
+  import { scrollSteps } from "#lib/utils/scroll.ts";
   import type { MediaSession } from "zebar";
   import Collapsible from "./Collapsible.svelte";
   import MediaControls from "./MediaControls.svelte";
-
-  /** How far to scroll for the next player, which is one notch of a mouse wheel. */
-  const SCROLL_STEP = 100;
 
   let media = $derived(providers.media);
   let playing = $derived(shownSession(media));
@@ -49,24 +47,21 @@
     lastSession ? { sessionId: lastSession.sessionId } : undefined
   );
 
-  let scrolled = 0;
+  let sessions = $derived(media?.allSessions ?? []);
 
   /** Goes round the players, when there's more than one. */
-  const onWheel = (event: WheelEvent) => {
-    const sessions = media?.allSessions ?? [];
-    if (!config.media.scrollSessions || sessions.length < 2) return;
-    event.preventDefault();
-
-    scrolled += event.deltaY;
-    if (Math.abs(scrolled) < SCROLL_STEP) return;
-    const step = Math.sign(scrolled);
-    scrolled = 0;
-
+  const switchPlayer = scrollSteps((step) => {
     const index = sessions.findIndex(
       ({ sessionId }) => sessionId === lastSession?.sessionId
     );
     const next = sessions.at((index + step) % sessions.length);
     if (next) chooseSession(media, next.sessionId);
+  });
+
+  const onWheel = (event: WheelEvent) => {
+    if (!config.media.scrollSessions || sessions.length < 2) return;
+    event.preventDefault();
+    switchPlayer(event);
   };
 </script>
 

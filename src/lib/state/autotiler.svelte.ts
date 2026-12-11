@@ -4,10 +4,15 @@
  */
 import { config, configStatus } from "#lib/state/config.svelte.ts";
 import { providers } from "#lib/state/providers.svelte.ts";
-import { layoutOf } from "#lib/tiling/layouts.ts";
+import { onReset } from "#lib/state/tiling.svelte.ts";
+import { exceptionFor, withException } from "#lib/tiling/layouts.ts";
 import type { Command } from "#lib/tiling/tree.ts";
-import { tileWorkspace, type Memory } from "#lib/tiling/workspace.ts";
-import { WmClient, WmEventType, type WmEvent } from "glazewm";
+import {
+  tileWorkspace,
+  withoutChanges,
+  type Memory
+} from "#lib/tiling/workspace.ts";
+import { WmClient, WmEventType, type Monitor, type WmEvent } from "glazewm";
 
 /** After these, the windows aren't the ones that the next commands were made for. */
 const INTERRUPTIONS: readonly WmEventType[] = [
@@ -24,6 +29,14 @@ const IGNORED: readonly WmEventType[] = [
   WmEventType.BINDING_MODES_CHANGED,
   WmEventType.TILING_DIRECTION_CHANGED
 ];
+
+let latest = $state.raw<Monitor[] | null>(null);
+
+/**
+ * The monitors as the autotiler last saw them, or `null` while it's off. It looks again
+ * after it has moved windows, which the provider isn't told about.
+ */
+export const latestMonitors = () => latest;
 
 /**
  * It has a connection of its own, because the provider's workspaces can be behind what
@@ -50,6 +63,7 @@ class Autotiler {
 
   stop() {
     this.isStopped = true;
+    latest = null;
     this.client.closeConnection().catch(() => {});
   }
 
@@ -57,6 +71,14 @@ class Autotiler {
   update() {
     this.isWaiting = true;
     if (!this.isRunning) void this.run();
+  }
+
+  /** Puts the windows of a workspace back, if it's on this monitor. */
+  reset(workspaceId: string) {
+    const memory = this.memories.get(workspaceId);
+    if (!memory) return;
+    this.memories.set(workspaceId, withoutChanges(memory));
+    this.update();
   }
 
   private report = (error: unknown) => {
@@ -101,7 +123,7 @@ class Autotiler {
 
   private async run() {
     this.isRunning = true;
-    while (this.isWaiting && !this.isStopped && !this.isPaused) {
+    while (this.isWaiting && !this.isStopped) {
       this.isWaiting = false;
       await this.tile().catch(this.report);
     }
@@ -111,6 +133,10 @@ class Autotiler {
   private async tile() {
     const currentId = providers.glazewm?.currentMonitor.id;
     const { monitors } = await this.client.queryMonitors();
+    if (this.isStopped) return;
+    latest = monitors;
+    if (this.isPaused) return;
+
     this.isInterrupted = false;
     const index = monitors.findIndex(({ id }) => id === currentId);
     const monitor = monitors[index];
@@ -121,11 +147,14 @@ class Autotiler {
     const memories = new Map<string, Memory>();
     const commands: Command[] = [];
     for (const workspace of monitor.children) {
-      const { layout, options } = layoutOf(config.tiling, workspace.name, {
-        width: monitor.width,
-        height: monitor.height,
-        number: index + 1
-      });
+      const { layout, options } = withException(
+        config.tiling,
+        exceptionFor(config.tiling, workspace.name, {
+          width: monitor.width,
+          height: monitor.height,
+          number: index + 1
+        })
+      );
       if (layout === "off") continue;
 
       const previous = this.memories.get(workspace.id);
@@ -159,7 +188,11 @@ export function initAutotiler() {
 
     const started = new Autotiler();
     autotiler = started;
+    const stopListening = onReset((id) => {
+      started.reset(id);
+    });
     return () => {
+      stopListening();
       started.stop();
       autotiler = null;
     };

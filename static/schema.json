@@ -362,6 +362,11 @@
           "description": "Whether clicking a window's icon focuses that window.",
           "type": "boolean"
         },
+        "showLayout": {
+          "default": true,
+          "description": "Whether a small map of the current workspace's windows shows beside the workspaces while auto tiling is on. Click it to change the layout, scroll over it to switch to the next one, or shift+click it to put back windows you moved.",
+          "type": "boolean"
+        },
         "showPaused": {
           "default": true,
           "description": "Whether an icon shows while GlazeWM is paused with `wm-toggle-pause`.",
