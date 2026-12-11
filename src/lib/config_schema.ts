@@ -112,6 +112,21 @@ const bar = z
       .describe(
         "Whether the middle group stays in the center of the widget when the outer margins differ. Off, it's centered between the margins instead. Keep it on with taskbar integration, so that the middle group lines up with the taskbar's icons."
       ),
+    groupPlacement: z
+      .enum(["spread", "islands"])
+      .default("spread")
+      .describe(
+        [
+          "Where the left, middle and right groups go.",
+          "`spread`- The left and right groups are at the ends of the bar, and the middle group is in the middle.",
+          "`islands`- All three sit together in the middle, as separate islands `groupGap` apart. Taskbar integration keeps them spread."
+        ].join("\n\n")
+      ),
+    groupGap: cssValue()
+      .default("0.5rem")
+      .describe(
+        "The space between the groups as islands, as a CSS length like `0.5rem`. With `direction` set to `top` or `bottom`, each group curves out into it by twice the corner radius."
+      ),
     backgroundEffect: z
       .enum(["inherit", "acrylic", "blur", "mica"])
       .default("inherit")

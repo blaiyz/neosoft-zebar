@@ -220,7 +220,7 @@ To change individual colors, use `theme.colors`, with each color written as HSL 
 
 `theme` also sets the corner radius with `radius`, and the font with `fontFamily` (Figtree is bundled as `Figtree Variable`).
 
-`bar.outerMarginLeft` and `bar.outerMarginRight` move the groups in from the ends of the widget, and the background with them, unless you set `bar.backgroundSpan` to `widget` to have it span the whole widget. The middle group stays in the center unless you turn off `bar.keepMiddleCentered`. With `bar.attachSides` set to `false`, the groups have rounded outer ends, and so does a background that ends with them. With `bar.direction` set to `floating` as well, they are pills.
+`bar.outerMarginLeft` and `bar.outerMarginRight` move the groups in from the ends of the widget, and the background with them, unless you set `bar.backgroundSpan` to `widget` to have it span the whole widget. The middle group stays in the center unless you turn off `bar.keepMiddleCentered`. With `bar.attachSides` set to `false`, the groups have rounded outer ends, and so does a background that ends with them. With `bar.direction` set to `floating` as well, they are pills. Set `bar.groupPlacement` to `islands` to bring all three together in the middle, `bar.groupGap` apart.
 
 ### Custom CSS
 

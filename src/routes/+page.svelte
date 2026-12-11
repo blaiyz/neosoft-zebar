@@ -14,6 +14,7 @@
   import {
     barArrangement,
     initLayout,
+    isIslands,
     isItemShown,
     trackColumn
   } from "#lib/state/layout.svelte.ts";
@@ -84,6 +85,20 @@
         ]
   ]);
   let centered = $derived(config.bar.keepMiddleCentered);
+
+  // As islands, the groups sit together in the middle, apart from each other by the
+  // gap. They take the middle three of five columns, so the grid centres them as
+  // one, in the same layout as their widths change. A gap goes after the left group
+  // and before the right one, only with a group beyond it.
+  let islands = $derived(isIslands());
+  let gapAfterLeft = $derived(
+    islands && leftShown && (middleShown || rightShown)
+      ? config.bar.groupGap
+      : undefined
+  );
+  let gapBeforeRight = $derived(
+    islands && rightShown && middleShown ? config.bar.groupGap : undefined
+  );
 
   initAutotiler();
   initBindingModes();
@@ -159,21 +174,34 @@
       Around the grid, they centre it between them. -->
     <div
       class={[
-        "relative z-10 my-zby grid w-full grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] grid-rows-1 items-center",
+        "relative z-10 my-zby grid w-full grid-rows-1 items-center",
+        islands
+          ? "grid-cols-[minmax(0,1fr)_auto_auto_auto_minmax(0,1fr)]"
+          : "grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]",
         !centered && "mr-zbr ml-zbl"
       ]}
+      {@attach trackColumn("row")}
     >
       <div
-        class={["flex h-full min-w-0 justify-start", centered && "pl-zbl"]}
+        class={[
+          "flex h-full min-w-0",
+          islands ? "col-start-2" : ["justify-start", centered && "pl-zbl"]
+        ]}
+        style:padding-right={gapAfterLeft}
         {@attach trackColumn("left")}
       >
         {#if leftShown}
           <Group
-            leftCurve={!config.bar.attachSides}
+            leftCurve={islands || !config.bar.attachSides}
             class="h-full max-w-full"
             innerClass={[
-              "flex h-full items-center pr-4",
-              isOnPrimaryMonitor() ? "pl-zlby" : "pl-zlby-secondary"
+              "flex h-full items-center",
+              islands
+                ? "px-3"
+                : [
+                    "pr-4",
+                    isOnPrimaryMonitor() ? "pl-zlby" : "pl-zlby-secondary"
+                  ]
             ]}
           >
             <SectionRow
@@ -184,7 +212,10 @@
           </Group>
         {/if}
       </div>
-      <div class="relative flex h-full items-center">
+      <div
+        class={["relative flex h-full items-center", islands && "col-start-3"]}
+        {@attach trackColumn("center")}
+      >
         {#if taskbar}
           <!-- The taskbar's icons stay in the centre, and the rest float either side,
             overlapping by a pixel so that no gap shows between them. -->
@@ -232,16 +263,25 @@
         {/if}
       </div>
       <div
-        class={["flex h-full min-w-0 justify-end", centered && "pr-zbr"]}
+        class={[
+          "flex h-full min-w-0",
+          islands ? "col-start-4" : ["justify-end", centered && "pr-zbr"]
+        ]}
+        style:padding-left={gapBeforeRight}
         {@attach trackColumn("right")}
       >
         {#if rightShown}
           <Group
-            rightCurve={!config.bar.attachSides}
+            rightCurve={islands || !config.bar.attachSides}
             class="h-full max-w-full"
             innerClass={[
-              "flex h-full items-center justify-end pl-2",
-              isOnPrimaryMonitor() ? "pr-zrby" : "pr-zrby-secondary"
+              "flex h-full items-center justify-end",
+              islands
+                ? "px-3"
+                : [
+                    "pl-2",
+                    isOnPrimaryMonitor() ? "pr-zrby" : "pr-zrby-secondary"
+                  ]
             ]}
           >
             <SectionRow

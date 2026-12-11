@@ -32,7 +32,8 @@ export type PartMeasure = {
 };
 
 type Targets = Partial<Record<PartId, number | undefined>>;
-type Column = FitSide | "center";
+/** The left, middle and right columns, and the row that holds them. */
+type Column = FitSide | "center" | "row";
 /**
  * What a group holds. With taskbar integration, the middle group is in two, one
  * before the taskbar's icons and one after.
@@ -52,6 +53,13 @@ const columns: Partial<Record<Column, HTMLElement>> = {};
 const contents: Partial<Record<Content, HTMLElement | undefined>> = {};
 
 const arranged = $derived(arrange(config.arrangement));
+
+/**
+ * Whether the groups sit together in the middle, as `bar.groupPlacement` has it.
+ * Taskbar integration keeps them spread, as the middle is where its icons are.
+ */
+export const isIslands = () =>
+  config.bar.groupPlacement === "islands" && !config.taskbarIntegration.enabled;
 
 /** Where each item is on the bar, with anything missing or repeated sorted out. */
 export const barArrangement = () => arranged;
@@ -136,9 +144,18 @@ function readFit(): FitInput<PartId> | null {
   // With taskbar integration, what's either side of its icons floats over the
   // inner end of a column.
   const gap = remToPx(GROUP_GAP);
+  // As islands, the side columns are only as wide as their groups, so each side has
+  // what a spread column would: half the row beside the middle.
+  const { row, center } = columns;
+  const half =
+    isIslands() && row && center
+      ? (innerWidth(row) - widthOf(center)) / 2
+      : null;
   const capacity = {
-    left: innerWidth(left) - centerGiven / 2 - gap - occupied("before"),
-    right: innerWidth(right) - centerGiven / 2 - gap - occupied("after")
+    left:
+      (half ?? innerWidth(left)) - centerGiven / 2 - gap - occupied("before"),
+    right:
+      (half ?? innerWidth(right)) - centerGiven / 2 - gap - occupied("after")
   };
 
   const steps = collapseSteps.flatMap(({ part, toFloor, partial }) => {
