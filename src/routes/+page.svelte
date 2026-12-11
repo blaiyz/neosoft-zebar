@@ -14,12 +14,14 @@
   import {
     barArrangement,
     initLayout,
+    isItemShown,
     trackColumn
   } from "#lib/state/layout.svelte.ts";
   import {
     initMonitor,
     isOnPrimaryMonitor
   } from "#lib/state/monitor.svelte.ts";
+  import { initMediaPresence } from "#lib/state/media.svelte.ts";
   import { trackActivity } from "#lib/state/motion.svelte.ts";
   import {
     barProviders,
@@ -41,14 +43,22 @@
   let middle = $derived(
     arrangement.middle.filter((item) => item !== "taskbar")
   );
+  // A group whose items are all off, or waiting for their provider, isn't there.
+  let leftShown = $derived(arrangement.left.some(isItemShown));
+  let middleShown = $derived(middle.some(isItemShown));
+  let rightShown = $derived(arrangement.right.some(isItemShown));
+  let beforeShown = $derived(before.some(isItemShown));
+  let afterShown = $derived(after.some(isItemShown));
 
-  /** The warning about ignored settings goes at the start of the first group. */
+  /**
+   * The warning about ignored settings goes at the start of the first group, and in
+   * the middle when no group shows, which then holds only the warning.
+   */
   let warningIn = $derived(
-    arrangement.left.length > 0
-      ? "left"
-      : middle.length > 0
-        ? "middle"
-        : "right"
+    leftShown ? "left" : middleShown || !rightShown ? "middle" : "right"
+  );
+  let warningAlone = $derived(
+    configStatus.issues.length > 0 && !leftShown && !middleShown && !rightShown
   );
   let gradientDirection = $derived(
     config.bar.gradient === "bottom"
@@ -79,6 +89,7 @@
   initBindingModes();
   initProviders(barProviders);
   initLayout();
+  initMediaPresence();
   initHistory();
   initFlyoutWindow();
   trackActivity({
@@ -156,7 +167,7 @@
         class={["flex h-full min-w-0 justify-start", centered && "pl-zbl"]}
         {@attach trackColumn("left")}
       >
-        {#if arrangement.left.length > 0}
+        {#if leftShown}
           <Group
             leftCurve={!config.bar.attachSides}
             class="h-full max-w-full"
@@ -177,7 +188,7 @@
         {#if taskbar}
           <!-- The taskbar's icons stay in the centre, and the rest float either side,
             overlapping by a pixel so that no gap shows between them. -->
-          {#if before.length > 0}
+          {#if beforeShown || warningAlone}
             <Group
               rightCurve={false}
               class="right-full h-full translate-x-px [&&]:absolute"
@@ -191,13 +202,13 @@
             </Group>
           {/if}
           <Group
-            leftCurve={before.length === 0}
-            rightCurve={after.length === 0}
+            leftCurve={!beforeShown && !warningAlone}
+            rightCurve={!afterShown}
             class="px-2"
           >
             <ProcessIcons />
           </Group>
-          {#if after.length > 0}
+          {#if afterShown}
             <Group
               leftCurve={false}
               class="left-full h-full -translate-x-px [&&]:absolute"
@@ -206,11 +217,11 @@
               <SectionRow
                 items={after}
                 content="after"
-                warning={warningIn === "middle" && before.length === 0}
+                warning={warningIn === "middle" && !beforeShown}
               />
             </Group>
           {/if}
-        {:else if middle.length > 0}
+        {:else if middleShown || warningAlone}
           <Group class="h-full" innerClass="h-full px-3">
             <SectionRow
               items={middle}
@@ -224,7 +235,7 @@
         class={["flex h-full min-w-0 justify-end", centered && "pr-zbr"]}
         {@attach trackColumn("right")}
       >
-        {#if arrangement.right.length > 0}
+        {#if rightShown}
           <Group
             rightCurve={!config.bar.attachSides}
             class="h-full max-w-full"

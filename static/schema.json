@@ -831,6 +831,11 @@
       "description": "Enable click-through by default.",
       "type": "boolean"
     },
+    "clickThroughHidesButtons": {
+      "default": true,
+      "description": "Whether the settings, power and heart buttons hide while click-through is on, as they can't be clicked then.",
+      "type": "boolean"
+    },
     "performance": {
       "default": {},
       "type": "object",
