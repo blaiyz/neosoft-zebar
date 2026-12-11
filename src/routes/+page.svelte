@@ -91,8 +91,9 @@
   // grid centres them as one, in the same layout as their widths change. A gap goes
   // after the left group and before the right one, only with a group beyond it.
   // Around the taskbar's icons, which have to stay in the centre, the columns stay
-  // as they are, and what's either side of the icons joins the side columns, with
-  // the gap between their groups.
+  // as they are, and what's either side of the icons joins the side columns. The
+  // left and right groups keep the gap towards the middle as a margin, which holds
+  // whether or not anything of the middle group is on their side.
   let islands = $derived(isIslands());
   let islandsGrid = $derived(islands && !taskbar);
   let gapAfterLeft = $derived(
@@ -197,13 +198,16 @@
             : [islands ? "justify-end" : "justify-start", centered && "pl-zbl"]
         ]}
         style:padding-right={gapAfterLeft}
-        style:column-gap={gapBesideTaskbar}
+        style:--island-gap={gapBesideTaskbar}
         {@attach trackColumn("left")}
       >
         {#if leftShown}
           <Group
             leftCurve={islands || !config.bar.attachSides}
-            class="h-full max-w-full"
+            class={[
+              "h-full max-w-full",
+              gapBesideTaskbar && "mr-(--island-gap)"
+            ]}
             innerClass={[
               "flex h-full items-center",
               islands
@@ -260,14 +264,17 @@
             : [islands ? "justify-start" : "justify-end", centered && "pr-zbr"]
         ]}
         style:padding-left={gapBeforeRight}
-        style:column-gap={gapBesideTaskbar}
+        style:--island-gap={gapBesideTaskbar}
         {@attach trackColumn("right")}
       >
         {#if islands && taskbar}{@render afterTaskbar()}{/if}
         {#if rightShown}
           <Group
             rightCurve={islands || !config.bar.attachSides}
-            class="h-full max-w-full"
+            class={[
+              "h-full max-w-full",
+              gapBesideTaskbar && "ml-(--island-gap)"
+            ]}
             innerClass={[
               "flex h-full items-center justify-end",
               islands

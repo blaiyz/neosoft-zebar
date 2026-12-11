@@ -150,13 +150,19 @@ function readFit(): FitInput<PartId> | null {
         (widthOf(column) - innerWidth(column))
       : innerWidth(column);
   // Spread, the groups keep room for the curves where they meet. As islands around
-  // the taskbar's icons, a column keeps `bar.groupGap` between its groups.
+  // the taskbar's icons, the outer group keeps `bar.groupGap` as a margin.
+  const marginsIn = (column: HTMLElement) =>
+    [...column.querySelectorAll(":scope > [data-bar-group]")].reduce(
+      (sum, group) => {
+        const style = getComputedStyle(group);
+        return (
+          sum + parseFloat(style.marginLeft) + parseFloat(style.marginRight)
+        );
+      },
+      0
+    );
   const gapOf = (column: HTMLElement) =>
-    !islands
-      ? remToPx(GROUP_GAP)
-      : taskbar
-        ? parseFloat(getComputedStyle(column).columnGap) || 0
-        : 0;
+    !islands ? remToPx(GROUP_GAP) : taskbar ? marginsIn(column) : 0;
   const capacity = {
     left: roomOf(left) - centerGiven / 2 - gapOf(left) - occupied("before"),
     right: roomOf(right) - centerGiven / 2 - gapOf(right) - occupied("after")
