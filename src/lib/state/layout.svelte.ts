@@ -54,12 +54,8 @@ const contents: Partial<Record<Content, HTMLElement | undefined>> = {};
 
 const arranged = $derived(arrange(config.arrangement));
 
-/**
- * Whether the groups sit together in the middle, as `bar.groupPlacement` has it.
- * Taskbar integration keeps them spread, as the middle is where its icons are.
- */
-export const isIslands = () =>
-  config.bar.groupPlacement === "islands" && !config.taskbarIntegration.enabled;
+/** Whether the groups sit together in the middle, as `bar.groupPlacement` has it. */
+export const isIslands = () => config.bar.groupPlacement === "islands";
 
 /** Where each item is on the bar, with anything missing or repeated sorted out. */
 export const barArrangement = () => arranged;
@@ -142,20 +138,28 @@ function readFit(): FitInput<PartId> | null {
   }
 
   // With taskbar integration, what's either side of its icons floats over the
-  // inner end of a column.
-  const gap = remToPx(GROUP_GAP);
-  // As islands, the side columns are only as wide as their groups, so each side has
-  // what a spread column would: half the row beside the middle.
+  // inner end of a column, or sits at it as islands.
+  const islands = isIslands();
   const { row, center } = columns;
-  const half =
-    isIslands() && row && center
-      ? (innerWidth(row) - widthOf(center)) / 2
-      : null;
+  // As islands around the middle group, the side columns are only as wide as their
+  // groups, so each side has what a spread column would: half the row beside the
+  // middle, less the gap the column keeps as its padding.
+  const roomOf = (column: HTMLElement) =>
+    islands && !taskbar && row && center
+      ? (innerWidth(row) - widthOf(center)) / 2 -
+        (widthOf(column) - innerWidth(column))
+      : innerWidth(column);
+  // Spread, the groups keep room for the curves where they meet. As islands around
+  // the taskbar's icons, a column keeps `bar.groupGap` between its groups.
+  const gapOf = (column: HTMLElement) =>
+    !islands
+      ? remToPx(GROUP_GAP)
+      : taskbar
+        ? parseFloat(getComputedStyle(column).columnGap) || 0
+        : 0;
   const capacity = {
-    left:
-      (half ?? innerWidth(left)) - centerGiven / 2 - gap - occupied("before"),
-    right:
-      (half ?? innerWidth(right)) - centerGiven / 2 - gap - occupied("after")
+    left: roomOf(left) - centerGiven / 2 - gapOf(left) - occupied("before"),
+    right: roomOf(right) - centerGiven / 2 - gapOf(right) - occupied("after")
   };
 
   const steps = collapseSteps.flatMap(({ part, toFloor, partial }) => {

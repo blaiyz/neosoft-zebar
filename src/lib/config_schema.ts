@@ -119,13 +119,13 @@ const bar = z
         [
           "Where the left, middle and right groups go.",
           "`spread`- The left and right groups are at the ends of the bar, and the middle group is in the middle.",
-          "`islands`- All three sit together in the middle, as separate islands `groupGap` apart. Taskbar integration keeps them spread."
+          "`islands`- All three sit together in the middle, as separate islands `groupGap` apart. With taskbar integration, the middle island is the taskbar's icons with the middle group either side of them. The background still spans the whole bar, so islands look best with `gradient` set to `disabled`."
         ].join("\n\n")
       ),
     groupGap: cssValue()
-      .default("0.5rem")
+      .default("5rem")
       .describe(
-        "The space between the groups as islands, as a CSS length like `0.5rem`. With `direction` set to `top` or `bottom`, each group curves out into it by twice the corner radius."
+        "The space between the groups as islands, as a CSS length like `5rem`. With `direction` set to `top` or `bottom`, each group curves out into it by twice the corner radius."
       ),
     backgroundEffect: z
       .enum(["inherit", "acrylic", "blur", "mica"])

@@ -87,17 +87,24 @@
   let centered = $derived(config.bar.keepMiddleCentered);
 
   // As islands, the groups sit together in the middle, apart from each other by the
-  // gap. They take the middle three of five columns, so the grid centres them as
-  // one, in the same layout as their widths change. A gap goes after the left group
-  // and before the right one, only with a group beyond it.
+  // gap. Around the middle group, they take the middle three of five columns, so the
+  // grid centres them as one, in the same layout as their widths change. A gap goes
+  // after the left group and before the right one, only with a group beyond it.
+  // Around the taskbar's icons, which have to stay in the centre, the columns stay
+  // as they are, and what's either side of the icons joins the side columns, with
+  // the gap between their groups.
   let islands = $derived(isIslands());
+  let islandsGrid = $derived(islands && !taskbar);
   let gapAfterLeft = $derived(
-    islands && leftShown && (middleShown || rightShown)
+    islandsGrid && leftShown && (middleShown || rightShown)
       ? config.bar.groupGap
       : undefined
   );
   let gapBeforeRight = $derived(
-    islands && rightShown && middleShown ? config.bar.groupGap : undefined
+    islandsGrid && rightShown && middleShown ? config.bar.groupGap : undefined
+  );
+  let gapBesideTaskbar = $derived(
+    islands && taskbar ? config.bar.groupGap : undefined
   );
 
   initAutotiler();
@@ -175,7 +182,7 @@
     <div
       class={[
         "relative z-10 my-zby grid w-full grid-rows-1 items-center",
-        islands
+        islandsGrid
           ? "grid-cols-[minmax(0,1fr)_auto_auto_auto_minmax(0,1fr)]"
           : "grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]",
         !centered && "mr-zbr ml-zbl"
@@ -185,9 +192,12 @@
       <div
         class={[
           "flex h-full min-w-0",
-          islands ? "col-start-2" : ["justify-start", centered && "pl-zbl"]
+          islandsGrid
+            ? "col-start-2"
+            : [islands ? "justify-end" : "justify-start", centered && "pl-zbl"]
         ]}
         style:padding-right={gapAfterLeft}
+        style:column-gap={gapBesideTaskbar}
         {@attach trackColumn("left")}
       >
         {#if leftShown}
@@ -211,27 +221,19 @@
             />
           </Group>
         {/if}
+        {#if islands && taskbar}{@render beforeTaskbar()}{/if}
       </div>
       <div
-        class={["relative flex h-full items-center", islands && "col-start-3"]}
+        class={[
+          "relative flex h-full items-center",
+          islandsGrid && "col-start-3"
+        ]}
         {@attach trackColumn("center")}
       >
         {#if taskbar}
           <!-- The taskbar's icons stay in the centre, and the rest float either side,
             overlapping by a pixel so that no gap shows between them. -->
-          {#if beforeShown || warningAlone}
-            <Group
-              rightCurve={false}
-              class="right-full h-full translate-x-px [&&]:absolute"
-              innerClass="h-full pl-3"
-            >
-              <SectionRow
-                items={before}
-                content="before"
-                warning={warningIn === "middle"}
-              />
-            </Group>
-          {/if}
+          {#if !islands}{@render beforeTaskbar()}{/if}
           <Group
             leftCurve={!beforeShown && !warningAlone}
             rightCurve={!afterShown}
@@ -239,19 +241,7 @@
           >
             <ProcessIcons />
           </Group>
-          {#if afterShown}
-            <Group
-              leftCurve={false}
-              class="left-full h-full -translate-x-px [&&]:absolute"
-              innerClass="h-full pr-3"
-            >
-              <SectionRow
-                items={after}
-                content="after"
-                warning={warningIn === "middle" && !beforeShown}
-              />
-            </Group>
-          {/if}
+          {#if !islands}{@render afterTaskbar()}{/if}
         {:else if middleShown || warningAlone}
           <Group class="h-full" innerClass="h-full px-3">
             <SectionRow
@@ -265,11 +255,15 @@
       <div
         class={[
           "flex h-full min-w-0",
-          islands ? "col-start-4" : ["justify-end", centered && "pr-zbr"]
+          islandsGrid
+            ? "col-start-4"
+            : [islands ? "justify-start" : "justify-end", centered && "pr-zbr"]
         ]}
         style:padding-left={gapBeforeRight}
+        style:column-gap={gapBesideTaskbar}
         {@attach trackColumn("right")}
       >
+        {#if islands && taskbar}{@render afterTaskbar()}{/if}
         {#if rightShown}
           <Group
             rightCurve={islands || !config.bar.attachSides}
@@ -295,3 +289,38 @@
     </div>
   </div>
 </div>
+
+<!-- With taskbar integration, what's either side of its icons, overlapping them by a
+  pixel so that no gap shows between them. Spread, it floats over the inner end of a
+  column. As islands, it's at the end of the column, the gap away from the rest. -->
+{#snippet beforeTaskbar()}
+  {#if beforeShown || warningAlone}
+    <Group
+      rightCurve={false}
+      class={["h-full translate-x-px", !islands && "right-full [&&]:absolute"]}
+      innerClass="h-full pl-3"
+    >
+      <SectionRow
+        items={before}
+        content="before"
+        warning={warningIn === "middle"}
+      />
+    </Group>
+  {/if}
+{/snippet}
+
+{#snippet afterTaskbar()}
+  {#if afterShown}
+    <Group
+      leftCurve={false}
+      class={["h-full -translate-x-px", !islands && "left-full [&&]:absolute"]}
+      innerClass="h-full pr-3"
+    >
+      <SectionRow
+        items={after}
+        content="after"
+        warning={warningIn === "middle" && !beforeShown}
+      />
+    </Group>
+  {/if}
+{/snippet}
