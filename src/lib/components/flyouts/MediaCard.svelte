@@ -1,5 +1,6 @@
 <script lang="ts">
   import { getAppIcon } from "#lib/icon_loader.ts";
+  import { config } from "#lib/state/config.svelte.ts";
   import { playhead } from "#lib/state/playhead.svelte.ts";
   import { secondsToHms } from "#lib/utils/format.ts";
   import Pause from "@lucide/svelte/icons/pause";
@@ -9,6 +10,7 @@
   import type { MediaOutput, MediaSession } from "zebar";
   import BeadButton from "../BeadButton.svelte";
   import BeadPill from "../BeadPill.svelte";
+  import ProgressWave from "./ProgressWave.svelte";
   import Well from "./Well.svelte";
 
   type Props = {
@@ -53,12 +55,20 @@
   </div>
   {#if session.endTime > 0}
     <div class="flex flex-col gap-1">
-      <div class="h-1 overflow-hidden rounded-full bg-zb-surface-3">
-        <div
-          class="bar h-full rounded-full bg-zb-accent"
-          style:translate="{progress - 100}%"
-        ></div>
-      </div>
+      {#if config.media.progressWave}
+        <ProgressWave
+          position={head.position}
+          duration={session.endTime}
+          playing={session.isPlaying}
+        />
+      {:else}
+        <div class="h-1 overflow-hidden rounded-full bg-zb-surface-3">
+          <div
+            class="bar h-full rounded-full bg-zb-accent"
+            style:translate="{progress - 100}%"
+          ></div>
+        </div>
+      {/if}
       <div class="flex justify-between text-xs text-zb-dim tabular-nums">
         <span>{secondsToHms(head.position)}</span>
         <span>{secondsToHms(session.endTime)}</span>
