@@ -133,13 +133,13 @@ const bar = z
       .default(400)
       .describe("The duration of transitions (animations) in milliseconds."),
     hoverFade: z
-      .enum(["off", "clickThrough", "always"])
+      .enum(["off", "clickthrough", "always"])
       .default("off")
       .describe(
         [
-          "Whether the left, middle or right group fades under the pointer, to see what's behind the bar. A group with its flyout open stays as it is.",
+          "Whether the left, middle or right group fades under the pointer, to see what's behind the bar. A group with its flyout open stays as it is, and the background fades with any group that does.",
           "`off`- Nothing fades.",
-          "`clickThrough`- Only while click-through is on, which also lets you click what's behind it.",
+          "`clickthrough`- Only while click-through is on, which also lets you click what's behind it.",
           "`always`- Whenever the pointer is over it."
         ].join("\n\n")
       ),

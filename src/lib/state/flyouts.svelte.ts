@@ -383,6 +383,12 @@ function followOpener(
 
 /** The request this bar made last, since another monitor's bar can open one too. */
 let openedHere: number | undefined;
+/** What opened the request this bar made last. */
+let openerHere = $state.raw<Element | null>(null);
+
+/** What opened the flyout that's open, if this bar opened it. */
+export const flyoutOpener = () =>
+  openFlyout.value?.id === openedHere ? openerHere : null;
 
 /** Whether `view` is open, from this bar. */
 export function isOpenHere(view: FlyoutId) {
@@ -400,6 +406,7 @@ async function showFlyout(view: FlyoutId, opener: Element) {
   const place = { monitor, position };
   const id = Date.now();
   openedHere = id;
+  openerHere = opener;
   openFlyout.value = placeFlyout(view, opener, id, place);
   followOpener(view, opener, id, place);
 

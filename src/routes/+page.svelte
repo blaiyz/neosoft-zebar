@@ -13,7 +13,6 @@
   import { initHistory } from "#lib/state/history.svelte.ts";
   import {
     fadeColumn,
-    fadeRange,
     initHoverFade,
     isFaded,
     type FadeSection
@@ -92,9 +91,10 @@
   ]);
   let centered = $derived(config.bar.keepMiddleCentered);
 
-  // A faded group lets what's behind the bar show through, so the background under
-  // it fades with it. It eases even on a bar that's resting otherwise: with
-  // click-through on, the bar never hears of the pointer that it would count as use.
+  // A faded group lets what's behind the bar show through, so all of the background
+  // fades with it, as the other groups have a fill of their own. It eases even on a
+  // bar that's resting otherwise: with click-through on, the bar never hears of the
+  // pointer that it would count as use.
   let fading = $derived(config.bar.hoverFade !== "off");
   let fadedOpacity = $derived(config.bar.hoverOpacity / 100);
   let fadeTime = $derived(
@@ -151,10 +151,8 @@
     class="relative flex h-bar w-full items-stretch font-zb text-zb-size font-base text-zb-text"
   >
     <div
-      class={["absolute inset-0", fading && "fade-mask"]}
-      style:--fade-left={fading ? `${fadeRange()?.left ?? 0}px` : undefined}
-      style:--fade-right={fading ? `${fadeRange()?.right ?? 0}px` : undefined}
-      style:--fade-alpha={fading ? (anyFaded ? fadedOpacity : 1) : undefined}
+      class={["absolute inset-0", fading && "fade"]}
+      style:opacity={fading && anyFaded ? fadedOpacity : undefined}
       style:--fade-time={fading ? `${fadeTime}ms` : undefined}
     >
       {#if config.bar.gradient !== "solid" && config.bar.gradient !== "disabled"}
@@ -300,24 +298,5 @@
 <style>
   .fade {
     transition: opacity var(--fade-time) ease-out;
-  }
-
-  /* Fades the background under the faded group only. The alpha is a registered
-    property, so that it eases like the group's opacity. */
-  @property --fade-alpha {
-    syntax: "<number>";
-    inherits: true;
-    initial-value: 1;
-  }
-
-  .fade-mask {
-    transition: --fade-alpha var(--fade-time) ease-out;
-    mask-image: linear-gradient(
-      to right,
-      #000 var(--fade-left),
-      rgb(0 0 0 / var(--fade-alpha)) var(--fade-left),
-      rgb(0 0 0 / var(--fade-alpha)) var(--fade-right),
-      #000 var(--fade-right)
-    );
   }
 </style>
