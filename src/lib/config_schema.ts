@@ -132,6 +132,25 @@ const bar = z
       .min(0)
       .default(400)
       .describe("The duration of transitions (animations) in milliseconds."),
+    hoverFade: z
+      .enum(["off", "clickThrough", "always"])
+      .default("off")
+      .describe(
+        [
+          "Whether the left, middle or right group fades under the pointer, to see what's behind the bar. A group with its flyout open stays as it is.",
+          "`off`- Nothing fades.",
+          "`clickThrough`- Only while click-through is on, which also lets you click what's behind it.",
+          "`always`- Whenever the pointer is over it."
+        ].join("\n\n")
+      ),
+    hoverOpacity: z
+      .int()
+      .min(0)
+      .max(100)
+      .default(25)
+      .describe(
+        "How opaque a group is while it's faded by `hoverFade`, in percent."
+      ),
     primaryMonitorOnly: z
       .array(z.enum(sectionIds))
       .default(["network", "media", "volume"])
