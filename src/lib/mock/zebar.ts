@@ -418,8 +418,23 @@ export function shellExec(program: string, args: string[]) {
 }
 
 if (typeof document !== "undefined") {
+  // The pointer's place on screen, which the bar asks for while click-through is on.
+  // The window is at the corner of the screen, in physical pixels.
+  let cursor = { x: -1, y: -1 };
+  addEventListener("pointermove", ({ clientX, clientY }) => {
+    cursor = { x: clientX * devicePixelRatio, y: clientY * devicePixelRatio };
+  });
+  document.documentElement.addEventListener("pointerleave", () => {
+    cursor = { x: -1, y: -1 };
+  });
   mockIPC(<T>(command: string) =>
-    Promise.resolve((command.endsWith("_monitor") ? MONITOR : null) as T)
+    Promise.resolve(
+      (command.endsWith("_monitor")
+        ? MONITOR
+        : command.endsWith("cursor_position")
+          ? cursor
+          : null) as T
+    )
   );
   document.documentElement.style.background = "#1e4f8a";
 

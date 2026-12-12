@@ -12,6 +12,12 @@
   } from "#lib/state/flyouts.svelte.ts";
   import { initHistory } from "#lib/state/history.svelte.ts";
   import {
+    fadeColumn,
+    initHoverFade,
+    isFaded,
+    type FadeSection
+  } from "#lib/state/hover_fade.svelte.ts";
+  import {
     barArrangement,
     initLayout,
     isItemShown,
@@ -85,12 +91,28 @@
   ]);
   let centered = $derived(config.bar.keepMiddleCentered);
 
+  // A faded group lets what's behind the bar show through, so all of the background
+  // fades with it, as the other groups have a fill of their own. It eases even on a
+  // bar that's resting otherwise: with click-through on, the bar never hears of the
+  // pointer that it would count as use.
+  let fading = $derived(config.bar.hoverFade !== "off");
+  let fadedOpacity = $derived(config.bar.hoverOpacity / 100);
+  let fadeTime = $derived(
+    config.performance.animations === "none" ? 0 : config.bar.transitionDuration
+  );
+  let anyFaded = $derived(
+    isFaded("left") || isFaded("middle") || isFaded("right")
+  );
+  const opacityOf = (section: FadeSection) =>
+    fading && isFaded(section) ? fadedOpacity : undefined;
+
   initAutotiler();
   initBindingModes();
   initProviders(barProviders);
   initLayout();
   initMediaPresence();
   initHistory();
+  initHoverFade();
   initFlyoutWindow();
   trackActivity({
     // A flyout and the settings are part of the bar, and change how it looks.
@@ -128,33 +150,39 @@
   <div
     class="relative flex h-bar w-full items-stretch font-zb text-zb-size font-base text-zb-text"
   >
-    {#if config.bar.gradient !== "solid" && config.bar.gradient !== "disabled"}
-      <div
-        class={[
-          background,
-          gradientDirection,
-          "from-zb-bg-focused to-transparent",
-          !glazewm?.currentMonitor.hasFocus && "opacity-0"
-        ]}
-      ></div>
-      <div
-        class={[
-          background,
-          gradientDirection,
-          "from-zb-bg-unfocused to-transparent",
-          glazewm?.currentMonitor.hasFocus && "opacity-0"
-        ]}
-      ></div>
-    {:else if config.bar.gradient === "solid"}
-      <div
-        class={[
-          background,
-          glazewm?.currentMonitor.hasFocus
-            ? "bg-zb-bg-focused"
-            : "bg-zb-bg-unfocused"
-        ]}
-      ></div>
-    {/if}
+    <div
+      class={["absolute inset-0", fading && "fade"]}
+      style:opacity={fading && anyFaded ? fadedOpacity : undefined}
+      style:--fade-time={fading ? `${fadeTime}ms` : undefined}
+    >
+      {#if config.bar.gradient !== "solid" && config.bar.gradient !== "disabled"}
+        <div
+          class={[
+            background,
+            gradientDirection,
+            "from-zb-bg-focused to-transparent",
+            !glazewm?.currentMonitor.hasFocus && "opacity-0"
+          ]}
+        ></div>
+        <div
+          class={[
+            background,
+            gradientDirection,
+            "from-zb-bg-unfocused to-transparent",
+            glazewm?.currentMonitor.hasFocus && "opacity-0"
+          ]}
+        ></div>
+      {:else if config.bar.gradient === "solid"}
+        <div
+          class={[
+            background,
+            glazewm?.currentMonitor.hasFocus
+              ? "bg-zb-bg-focused"
+              : "bg-zb-bg-unfocused"
+          ]}
+        ></div>
+      {/if}
+    </div>
     <!-- Padding the outer columns, the margins keep the middle group in the centre.
       Around the grid, they centre it between them. -->
     <div
@@ -164,8 +192,11 @@
       ]}
     >
       <div
-        class={["flex h-full min-w-0 justify-start", centered && "pl-zbl"]}
+        class={["fade flex h-full min-w-0 justify-start", centered && "pl-zbl"]}
+        style:opacity={opacityOf("left")}
+        style:--fade-time="{fadeTime}ms"
         {@attach trackColumn("left")}
+        {@attach fadeColumn("left")}
       >
         {#if leftShown}
           <Group
@@ -184,7 +215,12 @@
           </Group>
         {/if}
       </div>
-      <div class="relative flex h-full items-center">
+      <div
+        class="fade relative flex h-full items-center"
+        style:opacity={opacityOf("middle")}
+        style:--fade-time="{fadeTime}ms"
+        {@attach fadeColumn("middle")}
+      >
         {#if taskbar}
           <!-- The taskbar's icons stay in the centre, and the rest float either side,
             overlapping by a pixel so that no gap shows between them. -->
@@ -232,8 +268,11 @@
         {/if}
       </div>
       <div
-        class={["flex h-full min-w-0 justify-end", centered && "pr-zbr"]}
+        class={["fade flex h-full min-w-0 justify-end", centered && "pr-zbr"]}
+        style:opacity={opacityOf("right")}
+        style:--fade-time="{fadeTime}ms"
         {@attach trackColumn("right")}
+        {@attach fadeColumn("right")}
       >
         {#if rightShown}
           <Group
@@ -255,3 +294,9 @@
     </div>
   </div>
 </div>
+
+<style>
+  .fade {
+    transition: opacity var(--fade-time) ease-out;
+  }
+</style>
