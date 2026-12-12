@@ -465,6 +465,12 @@ const clock = z
           "`true`- It always shows.",
           "`false`- It never shows."
         ].join("\n\n")
+      ),
+    dot: z
+      .enum(["none", "before", "after", "both"])
+      .default("none")
+      .describe(
+        "Where the clock has a dot beside it, to set it apart from what's next to it."
       )
   })
   .prefault({});

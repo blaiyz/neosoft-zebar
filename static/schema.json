@@ -578,6 +578,12 @@
           "default": "auto",
           "description": "Whether to show the full date beside the time. Right-clicking the clock switches it between `preferred` and `false`.\n\n`auto`- It's the first thing to go when space runs out.\n\n`preferred`- Other sections give way to it, and it only goes if they can't make enough room.\n\n`true`- It always shows.\n\n`false`- It never shows.",
           "enum": [true, false, "auto", "preferred"]
+        },
+        "dot": {
+          "default": "none",
+          "description": "Where the clock has a dot beside it, to set it apart from what's next to it.",
+          "type": "string",
+          "enum": ["none", "before", "after", "both"]
         }
       }
     },
