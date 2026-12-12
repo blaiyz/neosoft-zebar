@@ -55,13 +55,17 @@ export const flyoutWindow = new RemoteState("flyout.window", false);
 /** Held by the flyout window for as long as it lives, and by no other. */
 export const FLYOUT_WINDOW_LOCK = "neosoft.flyout-window";
 
-/** The group of this bar that a flyout is growing out of, which changes shape to meet it. */
+/**
+ * The groups of this bar at each end of the shape a flyout grows out of, which
+ * change shape to meet it. Usually that's one group, at both ends.
+ */
 export const melt = $state<{
   id: number | null;
-  group: Element | null;
+  leftGroup: Element | null;
+  rightGroup: Element | null;
   left: MeltEdge | null;
   right: MeltEdge | null;
-}>({ id: null, group: null, left: null, right: null });
+}>({ id: null, leftGroup: null, rightGroup: null, left: null, right: null });
 
 export function closeFlyout() {
   if (openFlyout.value) openFlyout.value = null;
@@ -104,7 +108,7 @@ export function startFlyoutWindow() {
 export function initFlyoutWindow() {
   $effect(() => {
     const current = openFlyout.value?.id;
-    if (current !== melt.id) melt.group = null;
+    if (current !== melt.id) melt.leftGroup = melt.rightGroup = null;
     // Nothing to follow once the flyout has gone, or another bar has opened one.
     if (current !== openedHere) stopFollowing?.();
   });
@@ -224,6 +228,45 @@ function keepEdges(
   return { left: clamp(center - width / 2, low, high), width };
 }
 
+/**
+ * The groups that touch the given one, on either side, make one shape with it, as the
+ * middle group does in pieces around the taskbar's icons. Returns the group at each
+ * end of that shape and where it reaches, in pixels from the bar's corner. Its top
+ * and bottom are the given group's.
+ */
+function joinedGroups(group: Element) {
+  const others = [...document.querySelectorAll("[data-bar-group]")].map(
+    (element) => ({ element, box: element.getBoundingClientRect() })
+  );
+  const { left, right, top, bottom } = group.getBoundingClientRect();
+  const shape = {
+    left,
+    right,
+    top,
+    bottom,
+    leftGroup: group,
+    rightGroup: group
+  };
+
+  // Neighbours overlap by a pixel, so that no gap shows between them.
+  for (let grown = true; grown;) {
+    grown = false;
+    for (const { element, box } of others) {
+      if (box.left < shape.left && box.right >= shape.left - 1) {
+        shape.left = box.left;
+        shape.leftGroup = element;
+        grown = true;
+      }
+      if (box.right > shape.right && box.left <= shape.right + 1) {
+        shape.right = box.right;
+        shape.rightGroup = element;
+        grown = true;
+      }
+    }
+  }
+  return shape;
+}
+
 /** `gap` is how far inside the end of the group a flyout's side is. */
 function meltEdge(gap: number): MeltEdge {
   if (Math.abs(gap) < 0.5) return "flush";
@@ -261,10 +304,10 @@ function placeFlyout(
 
   const opensUp = barTop + barHeight / 2 > monitor.size.height / scale / 2;
   const group = opener.closest("[data-bar-group]");
-  const groupBox = group?.getBoundingClientRect();
-  const melts =
-    groupBox !== undefined &&
-    config.bar.direction === (opensUp ? "bottom" : "top");
+  const joined =
+    group && config.bar.direction === (opensUp ? "bottom" : "top")
+      ? joinedGroups(group)
+      : null;
 
   let x: number;
   let width: number;
@@ -275,11 +318,11 @@ function placeFlyout(
   let bottom = barTop;
   let top = barTop + barHeight;
 
-  if (melts) {
+  if (joined) {
     const radius = radiusInPixels();
     const box = {
-      left: barLeft + groupBox.left,
-      right: barLeft + groupBox.right
+      left: barLeft + joined.left,
+      right: barLeft + joined.right
     };
     const kept =
       following?.left && following.right
@@ -298,8 +341,8 @@ function placeFlyout(
     const flareRight = edges.right === "flare" ? radius : 0;
     x = placed.left - flareLeft;
     width = placed.width + flareLeft + flareRight;
-    bottom = barTop + groupBox.top;
-    top = barTop + groupBox.bottom;
+    bottom = barTop + joined.top;
+    top = barTop + joined.bottom;
   } else {
     const margin = remToPx(FLOAT_MARGIN);
     width = viewWidth + margin * 2;
@@ -312,7 +355,10 @@ function placeFlyout(
 
   const physicalHeight = Math.round(height * scale);
 
-  if (melts) Object.assign(melt, { id, group, ...edges });
+  if (joined) {
+    const { leftGroup, rightGroup } = joined;
+    Object.assign(melt, { id, leftGroup, rightGroup, ...edges });
+  }
 
   return {
     id,
@@ -341,7 +387,8 @@ let stopFollowing: (() => void) | undefined;
 /**
  * Moves the open flyout with its opener, whose section can change width while it's
  * open, as when the next track has a longer title. Anything that moves it also
- * resizes the opener or its group. Once a frame at most.
+ * resizes the opener or a group, and a group that joins its own can change the
+ * shape it melts into. Once a frame at most.
  */
 function followOpener(
   view: FlyoutId,
@@ -376,8 +423,9 @@ function followOpener(
   };
 
   observer.observe(opener);
-  const group = opener.closest("[data-bar-group]");
-  if (group) observer.observe(group);
+  for (const group of document.querySelectorAll("[data-bar-group]")) {
+    observer.observe(group);
+  }
   stopFollowing = stop;
 }
 

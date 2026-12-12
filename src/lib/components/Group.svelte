@@ -52,7 +52,13 @@
   let rounding = $derived(curve(leftCurve, rightCurve, direction));
 
   let element = $state<HTMLElement>();
-  let melted = $derived(element && melt.group === element ? melt : null);
+  // A flyout can grow out of several groups that touch, and each end is its own.
+  let meltLeft = $derived(
+    element && melt.leftGroup === element ? melt.left : null
+  );
+  let meltRight = $derived(
+    element && melt.rightGroup === element ? melt.right : null
+  );
 
   /**
    * A group comes and goes with what's in it, so it opens and closes its width
@@ -80,8 +86,8 @@
     "shape relative flex h-full items-center border-zb-border bg-zb-base",
     direction,
     rounding,
-    melted && melted.left !== "flare" && "square-left",
-    melted && melted.right !== "flare" && "square-right",
+    meltLeft && meltLeft !== "flare" && "square-left",
+    meltRight && meltRight !== "flare" && "square-right",
     className
   ]}
 >
@@ -111,13 +117,11 @@
     ></div>
   {/if}
   {#if direction !== "floating"}
-    <span
-      class={["fillet left", direction]}
-      class:on={melted?.left === "overhang"}
+    <span class={["fillet left", direction]} class:on={meltLeft === "overhang"}
     ></span>
     <span
       class={["fillet right", direction]}
-      class:on={melted?.right === "overhang"}
+      class:on={meltRight === "overhang"}
     ></span>
   {/if}
 </div>
