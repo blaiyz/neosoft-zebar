@@ -407,6 +407,12 @@ const media = z
       .default(true)
       .describe(
         "Whether scrolling over the media section switches between players, when more than one has something to play."
+      ),
+    progressWave: z
+      .boolean()
+      .default(false)
+      .describe(
+        "Whether the progress bar in the Media flyout is a wave that flows back from the playhead while the track plays. Off, it's a plain bar."
       )
   })
   .prefault({});

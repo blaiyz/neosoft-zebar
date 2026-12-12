@@ -498,6 +498,11 @@
           "default": true,
           "description": "Whether scrolling over the media section switches between players, when more than one has something to play.",
           "type": "boolean"
+        },
+        "progressWave": {
+          "default": false,
+          "description": "Whether the progress bar in the Media flyout is a wave that flows back from the playhead while the track plays. Off, it's a plain bar.",
+          "type": "boolean"
         }
       }
     },
