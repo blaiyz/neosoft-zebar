@@ -87,6 +87,7 @@ const lookOf = ({
     bar.keepMiddleCentered,
     clock.use24h,
     clock.showSeconds,
+    clock.dot,
     taskbarIntegration
   ]);
 
