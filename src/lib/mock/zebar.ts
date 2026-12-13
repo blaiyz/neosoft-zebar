@@ -128,7 +128,7 @@ function buildOutputMap() {
   const sessions = [
     {
       sessionId: "Spotify.exe",
-      title: "Mock Song",
+      title: "Mock Song With a Title Long Enough to Scroll Through",
       artist: "Mock Artist",
       albumTitle: "Mock Album",
       position: 72 + ((Date.now() / 1000) % 60),

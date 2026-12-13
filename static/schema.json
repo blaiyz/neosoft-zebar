@@ -3,7 +3,7 @@
   "type": "object",
   "properties": {
     "version": {
-      "default": 2,
+      "default": 3,
       "description": "The format of this file. Older formats are upgraded on import.",
       "type": "number"
     },
@@ -493,9 +493,14 @@
       "properties": {
         "style": {
           "default": "pill",
-          "description": "How the media controls look. `pill` puts them in a pill with progress around play, `tucked` keeps back and next hidden until hovered, `capsule` fills the whole section as the track plays, and `equalizer` has bars that move while it plays.",
+          "description": "How the media controls look. `pill` puts them in a pill with progress around play, `tucked` keeps back and next hidden until hovered, `capsule` puts them in a capsule that fills as the track plays, and `modern` shows only the title until hovered, when the controls slide in and the time takes the title's place.",
           "type": "string",
-          "enum": ["pill", "tucked", "capsule", "equalizer"]
+          "enum": ["pill", "tucked", "capsule", "modern"]
+        },
+        "equalizer": {
+          "default": false,
+          "description": "Whether bars that move while it plays show before the title. Clicking them plays and pauses.",
+          "type": "boolean"
         },
         "appIcon": {
           "default": true,
