@@ -85,6 +85,8 @@ const lookOf = ({
     bar.outerMarginLeft,
     bar.outerMarginRight,
     bar.keepMiddleCentered,
+    bar.groupPlacement,
+    bar.groupGap,
     clock.use24h,
     clock.showSeconds,
     taskbarIntegration

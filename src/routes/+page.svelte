@@ -20,6 +20,7 @@
   import {
     barArrangement,
     initLayout,
+    isIslands,
     isItemShown,
     trackColumn
   } from "#lib/state/layout.svelte.ts";
@@ -106,6 +107,28 @@
   const opacityOf = (section: FadeSection) =>
     fading && isFaded(section) ? fadedOpacity : undefined;
 
+  // As islands, the groups sit together in the middle, apart from each other by the
+  // gap. Around the middle group, they take the middle three of five columns, so the
+  // grid centres them as one, in the same layout as their widths change. A gap goes
+  // after the left group and before the right one, only with a group beyond it.
+  // Around the taskbar's icons, which have to stay in the centre, the columns stay
+  // as they are, and what's either side of the icons joins the side columns. The
+  // left and right groups keep the gap towards the middle as a margin, which holds
+  // whether or not anything of the middle group is on their side.
+  let islands = $derived(isIslands());
+  let islandsGrid = $derived(islands && !taskbar);
+  let gapAfterLeft = $derived(
+    islandsGrid && leftShown && (middleShown || rightShown)
+      ? config.bar.groupGap
+      : undefined
+  );
+  let gapBeforeRight = $derived(
+    islandsGrid && rightShown && middleShown ? config.bar.groupGap : undefined
+  );
+  let gapBesideTaskbar = $derived(
+    islands && taskbar ? config.bar.groupGap : undefined
+  );
+
   initAutotiler();
   initBindingModes();
   initProviders(barProviders);
@@ -187,24 +210,43 @@
       Around the grid, they centre it between them. -->
     <div
       class={[
-        "relative z-10 my-zby grid w-full grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] grid-rows-1 items-center",
+        "relative z-10 my-zby grid w-full grid-rows-1 items-center",
+        islandsGrid
+          ? "grid-cols-[minmax(0,1fr)_auto_auto_auto_minmax(0,1fr)]"
+          : "grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]",
         !centered && "mr-zbr ml-zbl"
       ]}
+      {@attach trackColumn("row")}
     >
       <div
-        class={["fade flex h-full min-w-0 justify-start", centered && "pl-zbl"]}
+        class={[
+          "fade flex h-full min-w-0",
+          islandsGrid
+            ? "col-start-2"
+            : [islands ? "justify-end" : "justify-start", centered && "pl-zbl"]
+        ]}
         style:opacity={opacityOf("left")}
         style:--fade-time="{fadeTime}ms"
+        style:padding-right={gapAfterLeft}
+        style:--island-gap={gapBesideTaskbar}
         {@attach trackColumn("left")}
         {@attach fadeColumn("left")}
       >
         {#if leftShown}
           <Group
-            leftCurve={!config.bar.attachSides}
-            class="h-full max-w-full"
+            leftCurve={islands || !config.bar.attachSides}
+            class={[
+              "h-full max-w-full",
+              gapBesideTaskbar && "mr-(--island-gap)"
+            ]}
             innerClass={[
-              "flex h-full items-center pr-4",
-              isOnPrimaryMonitor() ? "pl-zlby" : "pl-zlby-secondary"
+              "flex h-full items-center",
+              islands
+                ? "px-3"
+                : [
+                    "pr-4",
+                    isOnPrimaryMonitor() ? "pl-zlby" : "pl-zlby-secondary"
+                  ]
             ]}
           >
             <SectionRow
@@ -214,29 +256,22 @@
             />
           </Group>
         {/if}
+        {#if islands && taskbar}{@render beforeTaskbar()}{/if}
       </div>
       <div
-        class="fade relative flex h-full items-center"
+        class={[
+          "fade relative flex h-full items-center",
+          islandsGrid && "col-start-3"
+        ]}
         style:opacity={opacityOf("middle")}
         style:--fade-time="{fadeTime}ms"
+        {@attach trackColumn("center")}
         {@attach fadeColumn("middle")}
       >
         {#if taskbar}
           <!-- The taskbar's icons stay in the centre, and the rest float either side,
             overlapping by a pixel so that no gap shows between them. -->
-          {#if beforeShown || warningAlone}
-            <Group
-              rightCurve={false}
-              class="right-full h-full translate-x-px [&&]:absolute"
-              innerClass="h-full pl-3"
-            >
-              <SectionRow
-                items={before}
-                content="before"
-                warning={warningIn === "middle"}
-              />
-            </Group>
-          {/if}
+          {#if !islands}{@render beforeTaskbar()}{/if}
           <Group
             leftCurve={!beforeShown && !warningAlone}
             rightCurve={!afterShown}
@@ -244,19 +279,7 @@
           >
             <ProcessIcons />
           </Group>
-          {#if afterShown}
-            <Group
-              leftCurve={false}
-              class="left-full h-full -translate-x-px [&&]:absolute"
-              innerClass="h-full pr-3"
-            >
-              <SectionRow
-                items={after}
-                content="after"
-                warning={warningIn === "middle" && !beforeShown}
-              />
-            </Group>
-          {/if}
+          {#if !islands}{@render afterTaskbar()}{/if}
         {:else if middleShown || warningAlone}
           <Group class="h-full" innerClass="h-full px-3">
             <SectionRow
@@ -268,19 +291,35 @@
         {/if}
       </div>
       <div
-        class={["fade flex h-full min-w-0 justify-end", centered && "pr-zbr"]}
+        class={[
+          "fade flex h-full min-w-0",
+          islandsGrid
+            ? "col-start-4"
+            : [islands ? "justify-start" : "justify-end", centered && "pr-zbr"]
+        ]}
         style:opacity={opacityOf("right")}
         style:--fade-time="{fadeTime}ms"
+        style:padding-left={gapBeforeRight}
+        style:--island-gap={gapBesideTaskbar}
         {@attach trackColumn("right")}
         {@attach fadeColumn("right")}
       >
+        {#if islands && taskbar}{@render afterTaskbar()}{/if}
         {#if rightShown}
           <Group
-            rightCurve={!config.bar.attachSides}
-            class="h-full max-w-full"
+            rightCurve={islands || !config.bar.attachSides}
+            class={[
+              "h-full max-w-full",
+              gapBesideTaskbar && "ml-(--island-gap)"
+            ]}
             innerClass={[
-              "flex h-full items-center justify-end pl-2",
-              isOnPrimaryMonitor() ? "pr-zrby" : "pr-zrby-secondary"
+              "flex h-full items-center justify-end",
+              islands
+                ? "px-3"
+                : [
+                    "pl-2",
+                    isOnPrimaryMonitor() ? "pr-zrby" : "pr-zrby-secondary"
+                  ]
             ]}
           >
             <SectionRow
@@ -294,6 +333,41 @@
     </div>
   </div>
 </div>
+
+<!-- With taskbar integration, what's either side of its icons, overlapping them by a
+  pixel so that no gap shows between them. Spread, it floats over the inner end of a
+  column. As islands, it's at the end of the column, the gap away from the rest. -->
+{#snippet beforeTaskbar()}
+  {#if beforeShown || warningAlone}
+    <Group
+      rightCurve={false}
+      class={["h-full translate-x-px", !islands && "right-full [&&]:absolute"]}
+      innerClass="h-full pl-3"
+    >
+      <SectionRow
+        items={before}
+        content="before"
+        warning={warningIn === "middle"}
+      />
+    </Group>
+  {/if}
+{/snippet}
+
+{#snippet afterTaskbar()}
+  {#if afterShown}
+    <Group
+      leftCurve={false}
+      class={["h-full -translate-x-px", !islands && "left-full [&&]:absolute"]}
+      innerClass="h-full pr-3"
+    >
+      <SectionRow
+        items={after}
+        content="after"
+        warning={warningIn === "middle" && !beforeShown}
+      />
+    </Group>
+  {/if}
+{/snippet}
 
 <style>
   .fade {
