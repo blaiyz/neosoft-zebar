@@ -76,10 +76,22 @@ function fromV1(document: ConfigDocument): ConfigDocument {
   return migrated;
 }
 
+/**
+ * v2 had an `equalizer` media style, which is now a toggle that any style can
+ * have. `modern` is the style closest to its look, with plain buttons and no pill
+ * or capsule around them.
+ */
+function fromV2(document: ConfigDocument): ConfigDocument {
+  const media = document.media;
+  if (!isDocument(media) || media.style !== "equalizer") return document;
+  return { ...document, media: { ...media, style: "modern", equalizer: true } };
+}
+
 /** Each step upgrades a document from the version it's listed under to the next. */
 const MIGRATIONS: Record<number, (document: ConfigDocument) => ConfigDocument> =
   {
-    1: fromV1
+    1: fromV1,
+    2: fromV2
   };
 
 /**
