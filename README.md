@@ -285,7 +285,7 @@ Click-through is toggled through GlazeWM, so it needs two additions to GlazeWM's
 
 Now `Alt + Shift + C` toggles click-through mode.
 
-To start with click-through on, set `clickThroughByDefault` to `true` in `config.json`.
+To start with click-through on, set `clickThroughByDefault` to `true` in `config.json`. The settings, power and heart buttons, and the media controls' Previous and Next, hide while it's on, unless you set `clickThroughHidesButtons` to `false`.
 
 To see what's behind the bar, set `bar.hoverFade` to `clickthrough`, and the group under the pointer fades to `bar.hoverOpacity` while click-through is on, along with the bar's background. `always` fades it whether click-through is on or not.
 

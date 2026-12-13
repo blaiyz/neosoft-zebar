@@ -756,6 +756,12 @@ export const configSchema = z.object({
     .boolean()
     .default(false)
     .describe("Enable click-through by default."),
+  clickThroughHidesButtons: z
+    .boolean()
+    .default(true)
+    .describe(
+      "Whether the settings, power and heart buttons, and the media controls' Previous and Next, hide while click-through is on, as they can't be clicked then."
+    ),
   performance,
   taskbarIntegration: taskbarIntegration.describe(
     [

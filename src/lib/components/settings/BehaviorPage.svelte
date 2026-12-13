@@ -6,7 +6,9 @@
 
 <SettingsGroup
   title="Bar"
-  fields={fieldsOf("", { only: ["clickThroughByDefault"] })}
+  fields={fieldsOf("", {
+    only: ["clickThroughByDefault", "clickThroughHidesButtons"]
+  })}
 />
 <SettingsGroup title="Performance" fields={fieldsOf("performance")}>
   <Description
