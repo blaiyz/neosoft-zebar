@@ -108,6 +108,17 @@
   :root {
     font-size: var(--font-size);
     line-height: 1.15;
+    /* One pixel of the screen, which `+layout.svelte` sets from the display scale. */
+    --device-px: 1px;
+    /*
+     * The pill of round buttons and its beads. Each box is rounded to the screen's
+     * pixels on its own, so at a scale like 125% a bead sized in rem lands half a pixel
+     * off its pill and its icon. Even numbers of screen pixels keep them all centered.
+     */
+    --pill-height: round(2rem, calc(2 * var(--device-px)));
+    --bead-size: round(1.7rem, calc(2 * var(--device-px)));
+    --bead-inset: calc((var(--pill-height) - var(--bead-size)) / 2);
+    --bead-icon: round(1em, calc(2 * var(--device-px)));
   }
 
   button {

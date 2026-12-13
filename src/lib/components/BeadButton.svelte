@@ -16,7 +16,7 @@
 <button
   {...rest}
   class={[
-    "relative flex size-[1.7rem] items-center justify-center rounded-full text-[hsl(var(--tone))]",
+    "bead-button relative flex size-(--bead-size) items-center justify-center rounded-full text-[hsl(var(--tone))]",
     className
   ]}
   style:--tone="var({tone})"
@@ -24,3 +24,11 @@
 >
   {@render children()}
 </button>
+
+<style>
+  /* Its icon is sized like the bead, to stay in its middle at any display scale. */
+  .bead-button > :global(:is(.lucide-icon, .tabler-icon)) {
+    width: var(--bead-icon);
+    height: var(--bead-icon);
+  }
+</style>
