@@ -61,7 +61,7 @@
       <MediaControls
         style={config.media.style}
         {session}
-        skips={!toggleModes.clickThrough}
+        skips={!(toggleModes.clickThrough && config.clickThroughHidesButtons)}
         part="media.title"
         icon={config.media.appIcon ? getAppIcon(session.sessionId) : undefined}
         opens={config.media.titleOpensFlyout ? opensFlyout("media") : undefined}
