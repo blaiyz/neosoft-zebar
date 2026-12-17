@@ -499,7 +499,7 @@
         },
         "equalizer": {
           "default": false,
-          "description": "Whether bars that move while it plays show before the title. Clicking them plays and pauses.",
+          "description": "Whether bars that move while it plays show before the title.",
           "type": "boolean"
         },
         "appIcon": {
@@ -860,7 +860,7 @@
       "properties": {
         "animations": {
           "default": "interactive",
-          "description": "Which animations run. Fewer animations take less CPU and GPU, which matters for something that's always on screen.\n\n`all`- Everything animates.\n\n`interactive`- Only what you do animates: hovering and clicking the bar, its flyouts and settings, and switching windows and workspaces in GlazeWM. Otherwise new readings, like CPU and memory, change without easing, and the equalizer rests.\n\n`none`- Nothing animates.",
+          "description": "Which animations run. Fewer animations take less CPU and GPU, which matters for something that's always on screen.\n\n`all`- Everything animates.\n\n`interactive`- Only what you do animates: hovering and clicking the bar, its flyouts and settings, and switching windows and workspaces in GlazeWM. Otherwise new readings, like CPU and memory, change without easing, the equalizer rests, and a media title too long to fit scrolls through once when the track changes.\n\n`none`- Nothing animates.",
           "type": "string",
           "enum": ["all", "interactive", "none"]
         },

@@ -412,9 +412,7 @@ const media = z
     equalizer: z
       .boolean()
       .default(false)
-      .describe(
-        "Whether bars that move while it plays show before the title. Clicking them plays and pauses."
-      ),
+      .describe("Whether bars that move while it plays show before the title."),
     appIcon: z
       .boolean()
       .default(true)
@@ -682,7 +680,7 @@ const performance = z
         [
           "Which animations run. Fewer animations take less CPU and GPU, which matters for something that's always on screen.",
           "`all`- Everything animates.",
-          "`interactive`- Only what you do animates: hovering and clicking the bar, its flyouts and settings, and switching windows and workspaces in GlazeWM. Otherwise new readings, like CPU and memory, change without easing, and the equalizer rests.",
+          "`interactive`- Only what you do animates: hovering and clicking the bar, its flyouts and settings, and switching windows and workspaces in GlazeWM. Otherwise new readings, like CPU and memory, change without easing, the equalizer rests, and a media title too long to fit scrolls through once when the track changes.",
           "`none`- Nothing animates."
         ].join("\n\n")
       ),

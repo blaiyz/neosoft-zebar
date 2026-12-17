@@ -54,7 +54,7 @@
 
   /** The range of the title's width and the space around it, in rem. */
   const TITLE_MIN = 6;
-  const TITLE_MAX = 15;
+  const TITLE_MAX = 24;
   const TITLE_PADDING = 1;
   /** How wide each button that comes out on hover is, in rem. */
   const BUTTON_WIDTH = 1.75;
@@ -191,16 +191,11 @@
 
 {#snippet bars()}
   {#if equalizer}
-    <button
-      class={["bars", session.isPlaying && "playing", peek && "peek"]}
-      aria-label="Toggle"
-      onclick={ontoggle}
-    >
+    <span class={["bars", session.isPlaying && "playing"]} aria-hidden="true">
       {#each { length: BARS }, bar}
         <i style:--bar={bar}></i>
       {/each}
-      <span class="bars-icon">{@render playIcon()}</span>
-    </button>
+    </span>
   {/if}
 {/snippet}
 
@@ -253,8 +248,11 @@
           {#if fits}
             <p class="whitespace-nowrap">{session.title}</p>
           {:else}
-            <!-- Too long for the room it has, so it scrolls through. -->
-            <Marquee>{session.title}</Marquee>
+            <!-- Too long for the room it has, so it scrolls through once for each
+              track, and for as long as the pointer is over the media. -->
+            {#key session.title}
+              <Marquee scroll={hovered || peek}>{session.title}</Marquee>
+            {/key}
           {/if}
         </span>
         <span
@@ -379,9 +377,7 @@
       hsl(var(--volume-start)) calc(var(--bar) * 25%),
       hsl(var(--volume-end))
     );
-    transition:
-      height var(--time-soft) var(--spring-soft),
-      opacity var(--transition-duration) var(--spring-out);
+    transition: height var(--time-soft) var(--spring-soft);
   }
 
   .bars.playing i {
@@ -398,23 +394,6 @@
     to {
       height: 1.25rem;
     }
-  }
-
-  .bars-icon {
-    position: absolute;
-    display: grid;
-    opacity: 0;
-    transition: opacity var(--transition-duration) var(--spring-out);
-  }
-
-  .bars:hover i,
-  .bars.peek i {
-    opacity: 0.18;
-  }
-
-  .bars:hover .bars-icon,
-  .bars.peek .bars-icon {
-    opacity: 1;
   }
 
   /* Resting, they stand at one height in the middle of their range. */
