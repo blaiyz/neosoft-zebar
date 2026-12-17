@@ -11,7 +11,12 @@ const POLL_INTERVAL = 100;
 export type FadeSection = "left" | "middle" | "right";
 const fadeSections: FadeSection[] = ["left", "middle", "right"];
 
-const columns: Partial<Record<FadeSection, HTMLElement | undefined>> = {};
+/** The groups of each part of the bar, as each group says which part it belongs to. */
+const groups: Record<FadeSection, Set<HTMLElement>> = {
+  left: new Set(),
+  middle: new Set(),
+  right: new Set()
+};
 
 let hovered = $state<FadeSection | null>(null);
 
@@ -28,28 +33,34 @@ const isActive = () =>
 export function isFaded(section: FadeSection) {
   if (!isActive() || hovered !== section) return false;
   const opener = flyoutOpener();
-  return !(opener && columns[section]?.contains(opener));
+  return !(
+    opener && [...groups[section]].some((group) => group.contains(opener))
+  );
 }
 
-/** Marks the element that holds a section's groups, which is what fades. */
-export const fadeColumn =
+/**
+ * Marks a group as part of a section, which fades with the rest of it. The middle
+ * group can be in pieces around the taskbar's icons, and the pieces either side of
+ * them can sit in the side columns, so a group says where it belongs rather than
+ * the column it's in.
+ */
+export const fadeGroup =
   (section: FadeSection): Attachment<HTMLElement> =>
   (element) => {
-    columns[section] = element;
+    groups[section].add(element);
     return () => {
-      if (columns[section] === element) columns[section] = undefined;
+      groups[section].delete(element);
     };
   };
 
 /**
- * The span of a section's groups. The middle's groups can sit outside the element
- * that holds them, either side of the taskbar's icons.
+ * The span of a section's groups. The space between groups of different sections,
+ * like the gap between islands, belongs to none of them.
  */
 function rangeOf(section: FadeSection) {
-  const groups = columns[section]?.querySelectorAll("[data-bar-group]") ?? [];
   let left = Infinity;
   let right = -Infinity;
-  for (const group of groups) {
+  for (const group of groups[section]) {
     const rect = group.getBoundingClientRect();
     left = Math.min(left, rect.left);
     right = Math.max(right, rect.right);

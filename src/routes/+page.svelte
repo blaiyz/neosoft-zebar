@@ -11,12 +11,7 @@
     openFlyout
   } from "#lib/state/flyouts.svelte.ts";
   import { initHistory } from "#lib/state/history.svelte.ts";
-  import {
-    fadeColumn,
-    initHoverFade,
-    isFaded,
-    type FadeSection
-  } from "#lib/state/hover_fade.svelte.ts";
+  import { initHoverFade, isFaded } from "#lib/state/hover_fade.svelte.ts";
   import {
     barArrangement,
     initLayout,
@@ -93,9 +88,10 @@
   let centered = $derived(config.bar.keepMiddleCentered);
 
   // A faded group lets what's behind the bar show through, so all of the background
-  // fades with it, as the other groups have a fill of their own. It eases even on a
-  // bar that's resting otherwise: with click-through on, the bar never hears of the
-  // pointer that it would count as use.
+  // fades with it, as the other groups have a fill of their own. Each group fades
+  // itself, with the rest of its part of the bar. It eases even on a bar that's
+  // resting otherwise: with click-through on, the bar never hears of the pointer that
+  // it would count as use.
   let fading = $derived(config.bar.hoverFade !== "off");
   let fadedOpacity = $derived(config.bar.hoverOpacity / 100);
   let fadeTime = $derived(
@@ -104,8 +100,6 @@
   let anyFaded = $derived(
     isFaded("left") || isFaded("middle") || isFaded("right")
   );
-  const opacityOf = (section: FadeSection) =>
-    fading && isFaded(section) ? fadedOpacity : undefined;
 
   // As islands, the groups sit together in the middle, apart from each other by the
   // gap. Around the middle group, they take the middle three of five columns, so the
@@ -172,11 +166,11 @@
 <div class="flex h-full w-full items-center">
   <div
     class="relative flex h-bar w-full items-stretch font-zb text-zb-size font-base text-zb-text"
+    style:--fade-time={fading ? `${fadeTime}ms` : undefined}
   >
     <div
       class={["absolute inset-0", fading && "fade"]}
       style:opacity={fading && anyFaded ? fadedOpacity : undefined}
-      style:--fade-time={fading ? `${fadeTime}ms` : undefined}
     >
       {#if config.bar.gradient !== "solid" && config.bar.gradient !== "disabled"}
         <div
@@ -220,20 +214,18 @@
     >
       <div
         class={[
-          "fade flex h-full min-w-0",
+          "flex h-full min-w-0",
           islandsGrid
             ? "col-start-2"
             : [islands ? "justify-end" : "justify-start", centered && "pl-zbl"]
         ]}
-        style:opacity={opacityOf("left")}
-        style:--fade-time="{fadeTime}ms"
         style:padding-right={gapAfterLeft}
         style:--island-gap={gapBesideTaskbar}
         {@attach trackColumn("left")}
-        {@attach fadeColumn("left")}
       >
         {#if leftShown}
           <Group
+            section="left"
             leftCurve={islands || !config.bar.attachSides}
             class={[
               "h-full max-w-full",
@@ -260,19 +252,17 @@
       </div>
       <div
         class={[
-          "fade relative flex h-full items-center",
+          "relative flex h-full items-center",
           islandsGrid && "col-start-3"
         ]}
-        style:opacity={opacityOf("middle")}
-        style:--fade-time="{fadeTime}ms"
         {@attach trackColumn("center")}
-        {@attach fadeColumn("middle")}
       >
         {#if taskbar}
           <!-- The taskbar's icons stay in the centre, and the rest float either side,
             overlapping by a pixel so that no gap shows between them. -->
           {#if !islands}{@render beforeTaskbar()}{/if}
           <Group
+            section="middle"
             leftCurve={!beforeShown && !warningAlone}
             rightCurve={!afterShown}
             class="px-2"
@@ -281,7 +271,7 @@
           </Group>
           {#if !islands}{@render afterTaskbar()}{/if}
         {:else if middleShown || warningAlone}
-          <Group class="h-full" innerClass="h-full px-3">
+          <Group section="middle" class="h-full" innerClass="h-full px-3">
             <SectionRow
               items={middle}
               content="center"
@@ -292,21 +282,19 @@
       </div>
       <div
         class={[
-          "fade flex h-full min-w-0",
+          "flex h-full min-w-0",
           islandsGrid
             ? "col-start-4"
             : [islands ? "justify-start" : "justify-end", centered && "pr-zbr"]
         ]}
-        style:opacity={opacityOf("right")}
-        style:--fade-time="{fadeTime}ms"
         style:padding-left={gapBeforeRight}
         style:--island-gap={gapBesideTaskbar}
         {@attach trackColumn("right")}
-        {@attach fadeColumn("right")}
       >
         {#if islands && taskbar}{@render afterTaskbar()}{/if}
         {#if rightShown}
           <Group
+            section="right"
             rightCurve={islands || !config.bar.attachSides}
             class={[
               "h-full max-w-full",
@@ -340,8 +328,10 @@
 {#snippet beforeTaskbar()}
   {#if beforeShown || warningAlone}
     <Group
+      section="middle"
       rightCurve={false}
-      class={["h-full translate-x-px", !islands && "right-full [&&]:absolute"]}
+      overlap="right"
+      class={["h-full", !islands && "right-full [&&]:absolute"]}
       innerClass="h-full pl-3"
     >
       <SectionRow
@@ -356,8 +346,10 @@
 {#snippet afterTaskbar()}
   {#if afterShown}
     <Group
+      section="middle"
       leftCurve={false}
-      class={["h-full -translate-x-px", !islands && "left-full [&&]:absolute"]}
+      overlap="left"
+      class={["h-full", !islands && "left-full [&&]:absolute"]}
       innerClass="h-full pr-3"
     >
       <SectionRow
