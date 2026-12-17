@@ -87,7 +87,7 @@ Only include what you want to change. Everything else keeps its default, so a ne
 ```jsonc
 {
   "$schema": "./schema.json",
-  "version": 2,
+  "version": 3,
   "bar": { "direction": "bottom", "gradient": "solid" },
   "theme": { "preset": "nord" },
   "sections": { "cpu": true, "power": false },
