@@ -150,7 +150,11 @@
 {/snippet}
 
 {#snippet dial()}
-  <Meter animate={false} class="h-[1.7rem] stroke-zb-accent" percent={progress}>
+  <Meter
+    animate={false}
+    class="media-dial h-(--bead-size) stroke-zb-accent"
+    percent={progress}
+  >
     {@render playIcon()}
   </Meter>
 {/snippet}
@@ -268,13 +272,13 @@
     {@render title()}
   {:else if style === "capsule"}
     <div
-      class="capsule relative flex h-8 items-center overflow-hidden rounded-full bg-zb-surface-2 pr-3 pl-0.5"
+      class="capsule relative flex h-(--pill-height) items-center overflow-hidden rounded-full bg-zb-surface-2 pr-3 pl-0.5"
     >
       <span class="fill" style:translate="{progress - 100}%"></span>
       <Reveal when={skips}>{@render skip("Previous", onprevious, false)}</Reveal
       >
       <button
-        class="relative flex size-7 items-center justify-center transition hover:text-zb-accent"
+        class="relative flex size-(--bead-size) items-center justify-center transition hover:text-zb-accent"
         aria-label="Toggle"
         onclick={ontoggle}
       >
@@ -301,6 +305,17 @@
 </div>
 
 <style>
+  /*
+   * Sized like the icons of the beads, so they stay in the middle of the dial and the
+   * capsule at any display scale. The dial's icon sits inside the meter, not directly
+   * in its button.
+   */
+  :global(.media-dial) :global(:is(.lucide-icon, .tabler-icon)),
+  .capsule :global(button > :is(.lucide-icon, .tabler-icon)) {
+    width: var(--bead-icon);
+    height: var(--bead-icon);
+  }
+
   /* Reaches into the space beside the title, and fades out over it, so a title with
     room to spare is never faded itself. */
   .fade-end {
