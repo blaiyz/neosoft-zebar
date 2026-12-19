@@ -10,6 +10,7 @@
   import type { MediaOutput, MediaSession } from "zebar";
   import BeadButton from "../BeadButton.svelte";
   import BeadPill from "../BeadPill.svelte";
+  import Marquee from "../Marquee.svelte";
   import ProgressWave from "./ProgressWave.svelte";
   import Well from "./Well.svelte";
 
@@ -44,7 +45,7 @@
       <AppIcon />
     </button>
     <div class="flex min-w-0 flex-1 flex-col">
-      <p class="truncate font-semibold">{session.title ?? "Unknown"}</p>
+      <Marquee class="font-semibold">{session.title ?? "Unknown"}</Marquee>
       {#if session.artist}
         <p class="truncate text-sm text-zb-dim">{session.artist}</p>
       {/if}

@@ -2,7 +2,7 @@ import * as z from "zod";
 import { barItems, defaultArrangement, sectionIds } from "./sections.ts";
 
 /** Raised whenever the document changes shape, with a step in `config_migrations.ts`. */
-export const CONFIG_VERSION = 2;
+export const CONFIG_VERSION = 3;
 
 /** Each one has a block in `src/themes/presets.css`. */
 export const themePresets = [
@@ -419,11 +419,15 @@ const keyboard = z
 const media = z
   .object({
     style: z
-      .enum(["pill", "tucked", "capsule", "equalizer"])
+      .enum(["pill", "tucked", "capsule", "modern"])
       .default("pill")
       .describe(
-        "How the media controls look. `pill` puts them in a pill with progress around play, `tucked` keeps back and next hidden until hovered, `capsule` fills the whole section as the track plays, and `equalizer` has bars that move while it plays."
+        "How the media controls look. `pill` puts them in a pill with progress around play, `tucked` keeps back and next hidden until hovered, `capsule` puts them in a capsule that fills as the track plays, and `modern` shows only the title until hovered, when the controls slide in and the time takes the title's place."
       ),
+    equalizer: z
+      .boolean()
+      .default(false)
+      .describe("Whether bars that move while it plays show before the title."),
     appIcon: z
       .boolean()
       .default(true)
@@ -697,7 +701,7 @@ const performance = z
         [
           "Which animations run. Fewer animations take less CPU and GPU, which matters for something that's always on screen.",
           "`all`- Everything animates.",
-          "`interactive`- Only what you do animates: hovering and clicking the bar, its flyouts and settings, and switching windows and workspaces in GlazeWM. Otherwise new readings, like CPU and memory, change without easing, and the equalizer rests.",
+          "`interactive`- Only what you do animates: hovering and clicking the bar, its flyouts and settings, and switching windows and workspaces in GlazeWM. Otherwise new readings, like CPU and memory, change without easing, the equalizer rests, and a media title too long to fit scrolls through once when the track changes.",
           "`none`- Nothing animates."
         ].join("\n\n")
       ),
