@@ -2,6 +2,11 @@
   import type { AttachmentDirection } from "#lib/config_schema.ts";
   import { config } from "#lib/state/config.svelte.ts";
   import { melt } from "#lib/state/flyouts.svelte.ts";
+  import {
+    fadeGroup,
+    isFaded,
+    type FadeSection
+  } from "#lib/state/hover_fade.svelte.ts";
   import { layout } from "#lib/state/layout.svelte.ts";
   import { motion } from "#lib/state/motion.svelte.ts";
   import type { Snippet } from "svelte";
@@ -11,17 +16,26 @@
   type Props = {
     children: Snippet;
     class?: ClassValue;
+    /** The part of the bar it belongs to, which it fades with under the pointer. */
+    section: FadeSection;
     innerClass?: ClassValue;
     leftCurve?: boolean;
     rightCurve?: boolean;
+    /**
+     * The side on which it reaches a pixel into the group next to it, so that no gap
+     * shows between them.
+     */
+    overlap?: "left" | "right" | undefined;
   };
 
   let {
     children,
     class: className,
+    section,
     innerClass,
     leftCurve = true,
-    rightCurve = true
+    rightCurve = true,
+    overlap
   }: Props = $props();
 
   const curve = (
@@ -50,6 +64,12 @@
 
   let direction = $derived(config.bar.direction);
   let rounding = $derived(curve(leftCurve, rightCurve, direction));
+
+  // Fading under the pointer goes through `filter`, as the transition that brings
+  // the group in and out has `opacity` to itself. Faded groups that overlap would
+  // both draw the pixel they share, which would show as a line, so this one leaves
+  // it to its neighbour until it's solid again.
+  let faded = $derived(isFaded(section));
 
   let element = $state<HTMLElement>();
   // A flyout can grow out of several groups that touch, and each end is its own.
@@ -81,13 +101,18 @@
 <div
   bind:this={element}
   data-bar-group
+  {@attach fadeGroup(section)}
   transition:reveal|global
+  style:filter={faded ? `opacity(${config.bar.hoverOpacity / 100})` : undefined}
   class={[
     "shape relative flex h-full items-center border-zb-border bg-zb-base",
     direction,
     rounding,
     meltLeft && meltLeft !== "flare" && "square-left",
     meltRight && meltRight !== "flare" && "square-right",
+    overlap === "left" && "reach-left -translate-x-px",
+    overlap === "right" && "reach-right translate-x-px",
+    overlap && faded && "trimmed",
     className
   ]}
 >
@@ -128,7 +153,29 @@
 
 <style>
   .shape {
-    transition: border-radius var(--time-soft) var(--spring-soft);
+    transition-property: border-radius, filter, clip-path;
+    transition-duration: var(--time-soft), var(--fade-time, 0ms), 0s;
+    transition-timing-function: var(--spring-soft), ease-out, linear;
+    /* The pixel it shares comes back once the fade back in has finished. */
+    transition-delay: 0s, 0s, var(--fade-time, 0ms);
+  }
+
+  .shape.trimmed {
+    transition-delay: 0s;
+  }
+
+  /* Clipping only the shared pixel, and nothing that reaches outside the group. */
+  .reach-left,
+  .reach-right {
+    clip-path: inset(-100vmax);
+  }
+
+  .reach-left.trimmed {
+    clip-path: inset(-100vmax -100vmax -100vmax 1px);
+  }
+
+  .reach-right.trimmed {
+    clip-path: inset(-100vmax 1px -100vmax -100vmax);
   }
 
   .bottom.square-left {
