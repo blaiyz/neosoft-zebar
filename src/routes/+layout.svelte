@@ -42,7 +42,19 @@
     }
   };
 
+  /** Keeps `--device-px` at one screen pixel, as the window moves between displays. */
+  const trackDevicePixel = () => {
+    const ratio = window.devicePixelRatio;
+    document.documentElement.style.setProperty("--device-px", `${1 / ratio}px`);
+    matchMedia(`(resolution: ${ratio}dppx)`).addEventListener(
+      "change",
+      trackDevicePixel,
+      { once: true }
+    );
+  };
+
   onMount(() => {
+    trackDevicePixel();
     void loadConfig();
     if (import.meta.env.MODE === "dev") reloadOnRebuild();
   });

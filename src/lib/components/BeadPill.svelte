@@ -33,7 +33,7 @@
 
 <div
   bind:this={pill}
-  class="relative flex h-8 flex-none items-center rounded-full bg-zb-surface-2 px-[0.15rem]"
+  class="relative flex h-(--pill-height) flex-none items-center rounded-full bg-zb-surface-2 px-(--bead-inset)"
   role="group"
   onpointerover={({ target }) => {
     moveTo(target);
@@ -57,10 +57,10 @@
 <style>
   .bead {
     position: absolute;
-    top: 0.15rem;
+    top: var(--bead-inset);
     left: 0;
-    width: 1.7rem;
-    height: 1.7rem;
+    width: var(--bead-size);
+    height: var(--bead-size);
     border-radius: 50%;
     background: color-mix(in srgb, hsl(var(--tone)) 28%, hsl(var(--bg)));
     opacity: 0;
