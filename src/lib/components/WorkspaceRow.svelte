@@ -126,7 +126,7 @@
           onclick={() => onpick?.(item)}
         >
           {#if style === "string"}<i></i>{/if}
-          <span>{item.label}</span>
+          <span class="select-none">{item.label}</span>
         </button>
       </div>
     {/snippet}
