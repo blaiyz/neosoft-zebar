@@ -52,6 +52,40 @@
   );
   let animations = $state.raw<Animation[]>([]);
 
+  /** How far along it was when its animations were last taken down. */
+  type Place = {
+    /** Which way through it's on: even ones go to the end and odd ones back. */
+    iteration: number;
+    /** How far along the keyframes it is, from 0 at the start to 1 at the end. */
+    offset: number;
+    /** The overflow and the share of the keyframes each rest took. */
+    overflow: number;
+    rest: number;
+  };
+  let place: Place | undefined;
+
+  /**
+   * Where the same place is with another overflow: the text stays where it is while
+   * it glides, and a rest carries on at the end it's at.
+   */
+  const offsetFor = (from: Place, overflow: number, rest: number) => {
+    if (from.offset <= from.rest) return (from.offset / from.rest) * rest;
+    if (from.offset >= 1 - from.rest) {
+      return 1 - ((1 - from.offset) / from.rest) * rest;
+    }
+    const glided = (from.offset - from.rest) / (1 - from.rest * 2);
+    const share = Math.min(1, (glided * from.overflow) / overflow);
+    return rest + share * (1 - rest * 2);
+  };
+
+  /** The share of the time at which `ease-in-out` is this far along. */
+  const easedAt = (progress: number) => {
+    // `ease-in-out` is cubic-bezier(0.42, 0, 0.58, 1). `t` is the point on the
+    // curve at that height, and the result is how far across it is.
+    const t = 0.5 - Math.sin(Math.asin(1 - 2 * progress) / 3);
+    return 1.26 * t * (1 - t) ** 2 + 1.74 * t ** 2 * (1 - t) + t ** 3;
+  };
+
   // Goes through for as long as it's told to keep going.
   $effect(() => {
     if (keepsGoing) passing = true;
@@ -75,10 +109,15 @@
 
   // Glides to the end, rests, and glides back, resting at the start before each pass.
   // The edges fade only where text is hidden past them, so each end of the text
-  // shows in full while it rests against that edge.
+  // shows in full while it rests against that edge. A change of width carries on from
+  // the same place.
   $effect(() => {
-    if (!box || !text || !isScrolling) return;
-    const glide = (overflow / SPEED) * 1000;
+    if (!box || !text || !isScrolling) {
+      place = undefined;
+      return;
+    }
+    const distance = overflow;
+    const glide = (distance / SPEED) * 1000;
     const duration = glide + REST * 2;
     const rest = REST / duration;
     // How long the fades take to come in and go, as a share of the glide.
@@ -93,8 +132,8 @@
       [
         { translate: "0", offset: 0 },
         { translate: "0", offset: rest },
-        { translate: `${-overflow}px`, offset: 1 - rest },
-        { translate: `${-overflow}px`, offset: 1 }
+        { translate: `${-distance}px`, offset: 1 - rest },
+        { translate: `${-distance}px`, offset: 1 }
       ],
       options
     );
@@ -110,11 +149,24 @@
       options
     );
     const started = [slide, fade];
+    if (place) {
+      const share = easedAt(offsetFor(place, distance, rest));
+      const along = place.iteration % 2 === 0 ? share : 1 - share;
+      const time = (place.iteration + along) * duration;
+      for (const animation of started) animation.currentTime = time;
+    }
     slide.onfinish = () => {
       passing = false;
     };
     animations = started;
     return () => {
+      const timing = slide.effect?.getComputedTiming();
+      place = {
+        iteration: timing?.currentIteration ?? 0,
+        offset: timing?.progress ?? 0,
+        overflow: distance,
+        rest
+      };
       for (const animation of started) animation.cancel();
       animations = [];
     };

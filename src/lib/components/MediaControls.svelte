@@ -63,7 +63,6 @@
   // What the text would like to be, which invisible copies of it report. It's the
   // title or the time, whichever is wider, as the two swap places on hover.
   let textWidth = $state(0);
-  let titleWidth = $state(0);
   let timeWidth = $state(0);
   let rem = $state(16);
   let titleLimit = $derived(part ? partTarget(part) : undefined);
@@ -112,10 +111,6 @@
       width > 0
   );
   let shownWidth = $derived(untucked ? width - tuckedRoom : width);
-
-  // A title that fits once the area has finished changing size isn't cut short
-  // with an ellipsis on the way there, and fades out at the edge instead.
-  let fits = $derived(titleWidth + TITLE_PADDING * rem <= shownWidth + 1);
 
   /**
    * Whether the pointer is anywhere above or below the element, as well as on it.
@@ -232,12 +227,7 @@
           class="invisible absolute grid whitespace-nowrap"
           aria-hidden="true"
         >
-          <span
-            {@attach reportWidth((next) => (titleWidth = next))}
-            class="w-max [grid-area:1/1]"
-          >
-            {session.title}
-          </span>
+          <span class="w-max [grid-area:1/1]">{session.title}</span>
           <span
             {@attach reportWidth((next) => (timeWidth = next))}
             class="w-max tabular-nums [grid-area:1/1]"
@@ -247,20 +237,15 @@
         </span>
         <span
           class={[
-            "transition",
-            fits ? "fade-end" : "max-w-full min-w-0",
+            "max-w-full min-w-0 transition",
             timeShown && "translate-y-full opacity-0"
           ]}
         >
-          {#if fits}
-            <p class="whitespace-nowrap">{session.title}</p>
-          {:else}
-            <!-- Too long for the room it has, so it scrolls through once for each
-              track, and for as long as the pointer is over the media. -->
-            {#key session.title}
-              <Marquee scroll={hovered || peek}>{session.title}</Marquee>
-            {/key}
-          {/if}
+          <!-- Too long for the room it has, it scrolls through once for each track,
+            and for as long as the pointer is over the media. -->
+          {#key session.title}
+            <Marquee scroll={hovered || peek}>{session.title}</Marquee>
+          {/key}
         </span>
         <span
           class={[
@@ -348,20 +333,6 @@
   .capsule :global(button > :is(.lucide-icon, .tabler-icon)) {
     width: var(--bead-icon);
     height: var(--bead-icon);
-  }
-
-  /* Reaches into the space beside the title, and fades out over it, so a title with
-    room to spare is never faded itself. */
-  .fade-end {
-    overflow: hidden;
-    margin-right: -0.5rem;
-    padding-right: 0.5rem;
-    mask-image: linear-gradient(
-      to right,
-      #000 calc(100% - 0.5rem),
-      transparent
-    );
-    white-space: nowrap;
   }
 
   /* As wide as the capsule and slid into view, as moving it lays nothing out. */
