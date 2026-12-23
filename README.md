@@ -87,7 +87,7 @@ Only include what you want to change. Everything else keeps its default, so a ne
 ```jsonc
 {
   "$schema": "./schema.json",
-  "version": 2,
+  "version": 3,
   "bar": { "direction": "bottom", "gradient": "solid" },
   "theme": { "preset": "nord" },
   "sections": { "cpu": true, "power": false },
@@ -105,7 +105,7 @@ Open `config.json` in VS Code, or any editor that supports JSON Schema, to see a
 
 **Arranging:** on the Sections page of the settings window, drag sections between the left, middle and right groups. The workspaces move the same way, and the settings, power and heart buttons move as one. With taskbar integration, the taskbar's icons stay in the center, and anything in the middle group sits on either side of them. In `config.json`, this is `arrangement`, with a list for each group.
 
-**Styles:** `workspaces.style` and `media.style` each have four looks, with live previews on the Sections page of the settings window.
+**Styles:** `workspaces.style` and `media.style` each have four looks, with live previews on the Sections page of the settings window, and `media.equalizer` adds bars before the title that move while something plays, in any media style.
 
 **Auto tiling:** with GlazeWM, the bar can automatically arrange windows into a layout. It's off by default. Turn it on and pick a layout on the Tiling page of the settings window, or set `autoTiling` to `true` and use `tiling.layout`:
 
@@ -363,7 +363,7 @@ The media flyout, with a player for each app, the `solid` workspace style and th
 
 ![The media flyout with two players](https://raw.githubusercontent.com/blaiyz/neosoft-zebar/main/misc/media.jpg)
 
-The audio flyout in Rosé Pine, with the `equalizer` media style:
+The audio flyout in Rosé Pine, with `media.equalizer` on:
 
 ![The audio flyout in Rosé Pine](https://raw.githubusercontent.com/blaiyz/neosoft-zebar/main/misc/audio.jpg)
 

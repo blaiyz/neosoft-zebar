@@ -22,12 +22,12 @@
     {
       value: "capsule",
       label: "Capsule",
-      note: "The whole section fills as the track plays."
+      note: "A capsule of controls that fills as the track plays."
     },
     {
-      value: "equalizer",
-      label: "Equalizer",
-      note: "Dancing bars while it plays, which always move."
+      value: "modern",
+      label: "Modern",
+      note: "Just the title. The controls and time slide in on hover."
     }
   ];
 
@@ -56,6 +56,11 @@
   {options}
 >
   {#snippet preview(style: MediaStyle, hovered: boolean)}
-    <MediaControls {style} {session} peek={hovered} />
+    <MediaControls
+      {style}
+      {session}
+      peek={hovered}
+      equalizer={config.media.equalizer}
+    />
   {/snippet}
 </StylePicker>

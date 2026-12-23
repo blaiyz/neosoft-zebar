@@ -14,6 +14,7 @@
   import BeadButton from "./BeadButton.svelte";
   import BeadPill from "./BeadPill.svelte";
   import Collapsible from "./Collapsible.svelte";
+  import Marquee from "./Marquee.svelte";
   import Meter from "./Meter.svelte";
   import Reveal from "./Reveal.svelte";
 
@@ -30,6 +31,8 @@
     icon?: Icon | undefined;
     /** What clicking the title opens, instead of playing and pausing. */
     opens?: Attachment<HTMLElement> | undefined;
+    /** Whether bars that move while it plays show before the title. */
+    equalizer?: boolean;
     onprevious?: () => void;
     ontoggle?: () => void;
     onnext?: () => void;
@@ -43,6 +46,7 @@
     peek = false,
     icon: AppIcon,
     opens,
+    equalizer = false,
     onprevious,
     ontoggle,
     onnext
@@ -52,21 +56,23 @@
   const TITLE_MIN = 6;
   const TITLE_MAX = 24;
   const TITLE_PADDING = 1;
-  /** How wide the two buttons that come out when `tucked` are together, in rem. */
-  const TUCKED_WIDTH = 3.5;
+  /** How wide each button that comes out on hover is, in rem. */
+  const BUTTON_WIDTH = 1.75;
   const BARS = 5;
 
   // What the text would like to be, which invisible copies of it report. It's the
   // title or the time, whichever is wider, as the two swap places on hover.
   let textWidth = $state(0);
-  let titleWidth = $state(0);
   let timeWidth = $state(0);
   let rem = $state(16);
   let titleLimit = $derived(part ? partTarget(part) : undefined);
   let hovered = $state(false);
   let titleHovered = $state(false);
-  // The title shows the time instead under the pointer.
-  let timeShown = $derived(titleHovered || peek);
+  // The title shows the time instead under the pointer, or anywhere over it when
+  // `modern`.
+  let timeShown = $derived(
+    titleHovered || peek || (style === "modern" && hovered)
+  );
   // Only kept up to date while it shows, so that it isn't laid out every second
   // unseen. It keeps its last value while it hides.
   let timePosition = $state(untrack(() => session.position));
@@ -80,9 +86,13 @@
       : 0
   );
 
-  // Room for them is kept beside the title, which keeps the bar from changing width
-  // on every pass of the pointer.
-  let tuckedRoom = $derived(style === "tucked" ? TUCKED_WIDTH * rem : 0);
+  // Buttons that come out on hover: back and next when `tucked`, and play as well
+  // when `modern`. Room for them is kept beside the title, which keeps the bar from
+  // changing width on every pass of the pointer.
+  let hiddenButtons = $derived(
+    style === "tucked" ? 2 : style === "modern" ? (skips ? 3 : 1) : 0
+  );
+  let tuckedRoom = $derived(hiddenButtons * BUTTON_WIDTH * rem);
   let narrowest = $derived(
     Math.max(TITLE_MIN * rem, timeWidth + TITLE_PADDING * rem) + tuckedRoom
   );
@@ -96,13 +106,11 @@
 
   // With no title showing, there's no room to take.
   let untucked = $derived(
-    style === "tucked" && (hovered || peek) && skips && width > 0
+    (style === "modern" || (style === "tucked" && skips)) &&
+      (hovered || peek) &&
+      width > 0
   );
   let shownWidth = $derived(untucked ? width - tuckedRoom : width);
-
-  // A title that fits once the area has finished changing size isn't cut short
-  // with an ellipsis on the way there, and fades out at the edge instead.
-  let fits = $derived(titleWidth + TITLE_PADDING * rem <= shownWidth + 1);
 
   /**
    * Whether the pointer is anywhere above or below the element, as well as on it.
@@ -170,7 +178,31 @@
   </button>
 {/snippet}
 
+{#snippet play(size = "h-full w-7")}
+  <button
+    class={[
+      "relative flex items-center justify-center transition hover:text-zb-accent",
+      size
+    ]}
+    aria-label="Toggle"
+    onclick={ontoggle}
+  >
+    {@render playIcon()}
+  </button>
+{/snippet}
+
+{#snippet bars()}
+  {#if equalizer}
+    <span class={["bars", session.isPlaying && "playing"]} aria-hidden="true">
+      {#each { length: BARS }, bar}
+        <i style:--bar={bar}></i>
+      {/each}
+    </span>
+  {/if}
+{/snippet}
+
 {#snippet title()}
+  {@render bars()}
   <button
     {@attach part && hoverColumn((over) => (titleHovered = over))}
     {@attach opens}
@@ -195,12 +227,7 @@
           class="invisible absolute grid whitespace-nowrap"
           aria-hidden="true"
         >
-          <span
-            {@attach reportWidth((next) => (titleWidth = next))}
-            class="w-max [grid-area:1/1]"
-          >
-            {session.title}
-          </span>
+          <span class="w-max [grid-area:1/1]">{session.title}</span>
           <span
             {@attach reportWidth((next) => (timeWidth = next))}
             class="w-max tabular-nums [grid-area:1/1]"
@@ -210,12 +237,15 @@
         </span>
         <span
           class={[
-            "transition",
-            fits ? "fade-end" : "truncate",
+            "max-w-full min-w-0 transition",
             timeShown && "translate-y-full opacity-0"
           ]}
         >
-          <p class={fits ? "whitespace-nowrap" : "truncate"}>{session.title}</p>
+          <!-- Too long for the room it has, it scrolls through once for each track,
+            and for as long as the pointer is over the media. -->
+          {#key session.title}
+            <Marquee scroll={hovered || peek}>{session.title}</Marquee>
+          {/key}
         </span>
         <span
           class={[
@@ -277,30 +307,19 @@
       <span class="fill" style:translate="{progress - 100}%"></span>
       <Reveal when={skips}>{@render skip("Previous", onprevious, false)}</Reveal
       >
-      <button
-        class="relative flex size-(--bead-size) items-center justify-center transition hover:text-zb-accent"
-        aria-label="Toggle"
-        onclick={ontoggle}
-      >
-        {@render playIcon()}
-      </button>
+      {@render play("size-(--bead-size)")}
       <Reveal when={skips}>{@render skip("Next", onnext, true)}</Reveal>
       {@render title()}
     </div>
   {:else}
-    <Reveal when={skips}>{@render skip("Previous", onprevious, false)}</Reveal>
-    <button
-      class={["bars", session.isPlaying && "playing", peek && "peek"]}
-      aria-label="Toggle"
-      onclick={ontoggle}
-    >
-      {#each { length: BARS }, bar}
-        <i style:--bar={bar}></i>
-      {/each}
-      <span class="bars-icon">{@render playIcon()}</span>
-    </button>
+    <Collapsible when={untucked} fly={false} anchor="end">
+      <div class="flex h-full">
+        {#if skips}{@render skip("Previous", onprevious, false)}{/if}
+        {@render play()}
+        {#if skips}{@render skip("Next", onnext, true)}{/if}
+      </div>
+    </Collapsible>
     {@render title()}
-    <Reveal when={skips}>{@render skip("Next", onnext, true)}</Reveal>
   {/if}
 </div>
 
@@ -314,20 +333,6 @@
   .capsule :global(button > :is(.lucide-icon, .tabler-icon)) {
     width: var(--bead-icon);
     height: var(--bead-icon);
-  }
-
-  /* Reaches into the space beside the title, and fades out over it, so a title with
-    room to spare is never faded itself. */
-  .fade-end {
-    overflow: hidden;
-    margin-right: -0.5rem;
-    padding-right: 0.5rem;
-    mask-image: linear-gradient(
-      to right,
-      #000 calc(100% - 0.5rem),
-      transparent
-    );
-    white-space: nowrap;
   }
 
   /* As wide as the capsule and slid into view, as moving it lays nothing out. */
@@ -361,9 +366,7 @@
       hsl(var(--volume-start)) calc(var(--bar) * 25%),
       hsl(var(--volume-end))
     );
-    transition:
-      height var(--time-soft) var(--spring-soft),
-      opacity var(--transition-duration) var(--spring-out);
+    transition: height var(--time-soft) var(--spring-soft);
   }
 
   .bars.playing i {
@@ -380,23 +383,6 @@
     to {
       height: 1.25rem;
     }
-  }
-
-  .bars-icon {
-    position: absolute;
-    display: grid;
-    opacity: 0;
-    transition: opacity var(--transition-duration) var(--spring-out);
-  }
-
-  .bars:hover i,
-  .bars.peek i {
-    opacity: 0.18;
-  }
-
-  .bars:hover .bars-icon,
-  .bars.peek .bars-icon {
-    opacity: 1;
   }
 
   /* Resting, they stand at one height in the middle of their range. */

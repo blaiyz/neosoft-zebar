@@ -65,6 +65,7 @@
         part="media.title"
         icon={config.media.appIcon ? getAppIcon(session.sessionId) : undefined}
         opens={config.media.titleOpensFlyout ? opensFlyout("media") : undefined}
+        equalizer={config.media.equalizer}
         onprevious={() => media?.previous(target)}
         ontoggle={() => media?.togglePlayPause(target)}
         onnext={() => media?.next(target)}
